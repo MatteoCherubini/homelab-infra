@@ -12,6 +12,7 @@
 #   ./scripts/healthcheck.sh              # everything
 #   ./scripts/healthcheck.sh n8n forgejo  # selected services only
 #   ./scripts/healthcheck.sh certificates # what Nginx serves, and for how long
+#   ./scripts/healthcheck.sh gpu          # the driver Ollama starts on
 #
 # Every check runs before anything is reported — a comparison is only useful
 # whole — and the exit code is 0 when they all passed, 1 otherwise, so an
@@ -289,6 +290,29 @@ if want ups && command -v upsc >/dev/null 2>&1; then
     done
   else
     bad "ups server" "upsc -l lists nothing: is nut-server running?"
+  fi
+fi
+
+# The GPU fails in silence as well. An unattended driver update leaves the
+# loaded kernel module and the new libraries mismatched and stops
+# nvidia-persistenced; Ollama goes on answering with what it loaded at start,
+# so every check above passes, and the next start of Ollama has no GPU. On
+# 2026-12-05 that went unnoticed until a reboot eleven days later. Only where
+# the driver is installed — a server without a GPU has no line here.
+# docs/stacks/ai.md
+if { want gpu || want ollama; } && command -v nvidia-smi >/dev/null 2>&1; then
+  title "GPU"
+  if g=$(timeout 10 nvidia-smi --query-gpu=name,driver_version --format=csv,noheader 2>&1); then
+    ok "gpu: driver" "$(head -1 <<<"$g")"
+  else
+    bad "gpu: driver" "$(head -1 <<<"${g:-no answer in 10 s}"): a reboot loads the matching module"
+  fi
+  if ! command -v systemctl >/dev/null 2>&1; then
+    bad "gpu: nvidia-persistenced" "systemctl is not available to ask"
+  elif systemctl is-active --quiet nvidia-persistenced; then
+    ok "gpu: nvidia-persistenced" "active"
+  else
+    bad "gpu: nvidia-persistenced" "$(systemctl is-active nvidia-persistenced 2>/dev/null): no GPU container can start"
   fi
 fi
 
