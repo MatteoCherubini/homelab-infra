@@ -114,6 +114,12 @@ Where NUT is installed it also reads every UPS the server knows, and fails
 unless the status is on line: a UPS the server cannot read protects nothing,
 and says so nowhere else. See [ups](stacks/ups.md).
 
+Where the NVIDIA driver is installed it asks `nvidia-smi` for the GPU and
+systemd for `nvidia-persistenced`, and fails if either does not answer. An
+unattended driver update breaks both while Ollama keeps answering on what it
+loaded at start, so no other check shows it: in December 2026 it went eleven
+days that way. See [ai](stacks/ai.md#unattended-driver-upgrades-will-break-this).
+
 It runs every check before reporting, rather than stopping at the first
 failure — when you are comparing before and after an upgrade, the full picture
 is the point — and exits non-zero if any of them failed, so it can gate a
