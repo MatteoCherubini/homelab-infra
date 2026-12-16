@@ -218,6 +218,21 @@ running the old image, now nameless: `make verify` shows it as a bare
 up -d n8n-db` — or pull and start everything with `make up`. Within a major
 version the data needs nothing. Seen on 2026-10-19, at Paperless's first pull.
 
+**From 3.5.0 Paperless answers only the names it knows.** With `PAPERLESS_URL`
+set and no `PAPERLESS_ALLOWED_HOSTS`, it accepts that URL's hostname and
+`localhost`; anything else gets a `400` and a `DisallowedHost` line in the log.
+Before 3.5.0 it accepted every name. Here that changes nothing: the port is
+published on 127.0.0.1 only, `tailscale serve` passes the tailnet name on, and
+the healthcheck asks for `localhost`. To test it from the server, send the name
+in the header, since the server does not resolve its own tailnet name:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: <server>.<tailnet>.ts.net' http://127.0.0.1:8010/accounts/login/   # 200
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8010/accounts/login/                                       # 400
+```
+
+The real test is a search from a phone on the tailnet.
+
 ## Memory
 
 | Service | Limit |
