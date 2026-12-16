@@ -184,6 +184,30 @@ nothing else: Ollama runs as [a project of its own](#a-project-of-its-own),
 and Homepage no longer holds a GPU reservation, so the dashboard stays up
 exactly when it is wanted.
 
+**It happened again, and nothing noticed.** On 2026-12-05 `unattended-upgrades`
+moved the libraries to 580.196.07 while the module loaded at boot was still
+580.178.04. This time nothing restarted Ollama, and it went on answering at its
+usual speed with the libraries it had loaded at start, so every check passed.
+On the host, `nvidia-smi` answered `Driver/library version mismatch` and
+`nvidia-persistenced` was inactive: the next start of Ollama, after an upgrade
+or a `needrestart` cycle, would have found no GPU. It came out eleven days
+later only because a reboot was planned for the kernels, and the reboot fixed
+it. Since then `make healthcheck` has a GPU section that fails on either sign
+(`./scripts/healthcheck.sh gpu` runs it alone).
+
+To see Ollama on the GPU after a reboot, ask it something through the API and
+read where the model runs:
+
+```bash
+curl -s --max-time 180 http://127.0.0.1:11434/api/generate \
+  -d '{"model":"<model>","prompt":"ok","stream":false}' >/dev/null
+docker compose --project-directory . -f stacks/ai/compose.yml exec -T ollama ollama ps </dev/null   # PROCESSOR: 100% GPU
+```
+
+Not `ollama run` inside `exec -T`: without a terminal it also reads the prompt
+from standard input and waits for it to end, which from an interactive shell
+is never.
+
 ## Keep-alive
 
 `OLLAMA_KEEP_ALIVE=5m` keeps a model resident for five minutes after its last
