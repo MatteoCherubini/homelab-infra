@@ -76,7 +76,11 @@ by risk and propose an order.
 **This is an aid, not an authority.** It has no access to upstream release
 notes and reasons from version numbers alone. It once described a Forgejo patch
 release as a routine patch on a day when 15.0.8 and 15.0.9 between them closed
-two critical remote code execution holes.
+two critical remote code execution holes. It errs the other way too: it rated
+Syncthing 2.1.7 → 2.2.0 the riskiest of eight updates, «a significant gap,
+possible migration», from a `version_gap` of 17. That field is a score for
+ordering (a major counts 100, a minor 10, a patch 1), not a distance: the
+release was one minor with one security fix and no migration.
 
 ## 4. Decision and application — by a person
 
@@ -99,6 +103,17 @@ On 2026-11-19 the two rules gave different answers on the same day:
   stable and beta lines only, so the next advisories land there.
 - Immich left for a week: 3.4.2 was a day old, and the server is reached only
   through the tailnet.
+
+On 2026-12-16 the security rule decided across two minors:
+
+- n8n 2.50.13 from 2.48.5. Two high advisories on 2.48.5, code execution
+  through the expression sandbox and through prototype pollution, were fixed
+  only from 2.49.2 and 2.50.9. The 2.50 line had a patch nearly every day, so
+  no version would ever have gone a week without a fix. Neither 2.49.0 nor
+  2.50.0 listed breaking changes.
+- Paperless-ngx 3.5.1 rather than 3.6.1: 3.5.1 had gone a month without a fix,
+  3.6.0 needed one within four days, and 3.6.1 was a day old. The Django
+  security fixes 3.6.1 carried covered features not used here.
 
 The checker keeps proposing the newer versions until they are taken. That is
 expected, not a fault.
