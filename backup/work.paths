@@ -39,10 +39,15 @@ ${REPO_DIR}/.env
 # by hand from the laptop with scripts/host-config-copy.sh
 ?${MEDIA_ROOT}/host-configs
 
+# The laptop's own copy: a restic repository it writes here over SSH, already
+# encrypted with a password this server does not hold. docs/backup.md
+?${MEDIA_ROOT}/laptop
+
 # The host's own configuration. The runbooks say how to write it; these are
 # the files as written, keys included — a rebuild goes faster with them.
 /etc/fstab
 ?/etc/mdadm/mdadm.conf
+?/etc/smartmontools/run.d
 ?/etc/netplan
 ?/etc/ssh
 ?/etc/docker/daemon.json
