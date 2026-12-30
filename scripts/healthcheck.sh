@@ -13,6 +13,7 @@
 #   ./scripts/healthcheck.sh n8n forgejo  # selected services only
 #   ./scripts/healthcheck.sh certificates # what Nginx serves, and for how long
 #   ./scripts/healthcheck.sh gpu          # the driver Ollama starts on
+#   ./scripts/healthcheck.sh disks        # the RAID, and who hears of a failure
 #
 # Every check runs before anything is reported — a comparison is only useful
 # whole — and the exit code is 0 when they all passed, 1 otherwise, so an
@@ -60,6 +61,12 @@ MEDIA_ROOT=$(env_get MEDIA_ROOT ./media)
 HOST_CONFIG_MAX_AGE_DAYS=$(env_get HOST_CONFIG_MAX_AGE_DAYS 100)
 NGINX_HTTPS_PORT=$(env_get NGINX_HTTPS_PORT 443)
 CERT_MIN_VALID_DAYS=$(env_get CERT_MIN_VALID_DAYS 21)
+
+# Where the kernel and the host keep what the disks section reads: the tests
+# point them at a tree of their own.
+SYS_BLOCK=${SYS_BLOCK:-/sys/block}
+MDADM_CONF=${MDADM_CONF:-/etc/mdadm/mdadm.conf}
+SMARTD_RUN=${SMARTD_RUN:-/etc/smartmontools/run.d}
 
 PASS=0
 FAIL=0
@@ -290,6 +297,47 @@ if want ups && command -v upsc >/dev/null 2>&1; then
     done
   else
     bad "ups server" "upsc -l lists nothing: is nut-server running?"
+  fi
+fi
+
+# An array on one disk answers exactly like a whole one: every service runs,
+# and the second failure takes the data. The alert that would say so is wired
+# by hand in two host files, and an alert nobody wired is silent too, so both
+# are asked. Only where there is an array, or smartd. docs/stacks/disks.md
+if want disks; then
+  arrays=()
+  for a in "$SYS_BLOCK"/md*/md; do [ -d "$a" ] && arrays+=("$a"); done
+  if [ "${#arrays[@]}" -gt 0 ] || [ -d "$SMARTD_RUN" ]; then title "Disks"; fi
+  for a in "${arrays[@]}"; do
+    m=$(basename "$(dirname "$a")")
+    st=$(cat "$a/array_state" 2>/dev/null)
+    all=$(cat "$a/raid_disks" 2>/dev/null)
+    missing=$(cat "$a/degraded" 2>/dev/null)     # RAID 0 has no such file
+    act=$(cat "$a/sync_action" 2>/dev/null)
+    detail="$(( ${all:-0} - ${missing:-0} )) of ${all:-?} disks, ${st:-no state}"
+    [ -z "$act" ] || [ "$act" = idle ] || detail+=", $act"
+    case "$st" in
+      clean|active|active-idle|write-pending|read-auto)
+        if [ "${missing:-0}" -eq 0 ]; then ok "raid: $m" "$detail"; else bad "raid: $m" "$detail"; fi ;;
+      *) bad "raid: $m" "$detail" ;;
+    esac
+  done
+  if [ "${#arrays[@]}" -gt 0 ]; then
+    prog=$(sed -n 's/^PROGRAM[[:space:]][[:space:]]*//p' "$MDADM_CONF" 2>/dev/null | tail -1)
+    if [ ! -r "$MDADM_CONF" ]; then bad "raid alert" "cannot read $MDADM_CONF"
+    elif [ -z "$prog" ]; then bad "raid alert" "no PROGRAM in $MDADM_CONF: a failed disk would tell nobody"
+    elif [ ! -x "$prog" ]; then bad "raid alert" "$prog is missing or not executable"
+    elif ! systemctl is-active --quiet mdmonitor 2>/dev/null; then bad "raid alert" "mdmonitor is not running"
+    else ok "raid alert" "mdmonitor runs $prog"; fi
+  fi
+  if [ -d "$SMARTD_RUN" ]; then
+    hook=
+    for f in "$SMARTD_RUN"/*; do
+      [ "$(basename "$(readlink -f "$f")")" = kg-disk-alert ] && [ -x "$f" ] && hook=$f
+    done
+    if [ -z "$hook" ]; then bad "smart alert" "no link to kg-disk-alert in $SMARTD_RUN"
+    elif ! systemctl is-active --quiet smartmontools 2>/dev/null; then bad "smart alert" "smartd is not running"
+    else ok "smart alert" "smartd runs $hook"; fi
   fi
 fi
 

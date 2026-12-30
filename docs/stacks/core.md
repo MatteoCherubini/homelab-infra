@@ -128,8 +128,8 @@ names precisely so they do not depend on it.
 
 ## ntfy
 
-Push notifications for the update checker, the UPS handler and the n8n
-workflows.
+Push notifications for the update checker, the UPS handler, the disk alerts
+and the n8n workflows.
 
 It is configured **deny-by-default**: `NTFY_AUTH_DEFAULT_ACCESS=deny-all`, with
 an auth database at `/var/lib/ntfy/auth.db`. Anonymous users have no access to
@@ -149,15 +149,23 @@ lost is one user to delete:
 ```bash
 docker exec -it ntfy ntfy user add laptop-<who>                  # asks for a password
 docker exec ntfy ntfy access laptop-<who> genome-requests rw     # genomes to create; it publishes there too
-docker exec ntfy ntfy access laptop-<who> homelab-genome ro      # the pipeline's notifications
+docker exec ntfy ntfy access laptop-<who> knowledge-genome ro    # the pipeline's notifications
 docker exec ntfy ntfy token add laptop-<who>                     # the token, into Vaultwarden
 ```
 
 | Topic | Who publishes | Who reads |
 |-------|---------------|-----------|
 | `genome-requests` | the owner's laptop (`studio_genomes.py`, [business](business.md)) | the phone, the laptops |
-| `homelab-genome` | the orchestrator's flows in n8n | the phone, the laptops |
+| `knowledge-genome` | the orchestrator's flows in n8n (`KG_NTFY_TOPIC`) | the phone, the laptops |
+| `homelab-jobs` | the nightly backup, the update checker | the phone |
+| `homelab-power` | the UPS handler ([ups](ups.md)) | the phone |
+| `homelab-disks` | the RAID and the disks' health ([disks](disks.md)) | the phone |
 | `studio` | the hours reminder | the phone |
+
+A subscription to a topic nobody writes to gives no error, only silence. Until
+December 2026 this table said `homelab-genome` while the flows wrote to
+`knowledge-genome`, and a laptop followed nothing for weeks. `make test` now
+compares the table with the topics the repository publishes to.
 
 **Subscriptions only on this server.** In the phone app a topic is added with
 *Use another server* and this installation's address; without it the app uses

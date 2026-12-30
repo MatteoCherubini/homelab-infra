@@ -1,0 +1,87 @@
+#!/bin/bash
+# =============================================================================
+# kg-disk-alert — a disk that is failing, told through ntfy.
+#
+# Two callers, on the server:
+#   mdadm --monitor   PROGRAM /usr/local/bin/kg-disk-alert in /etc/mdadm/mdadm.conf
+#                     → kg-disk-alert <event> <array> [component]
+#   smartd            a link in /etc/smartmontools/run.d
+#                     → SMARTD_DEVICE, SMARTD_FAILTYPE, SMARTD_MESSAGE
+#
+# mdadm reports every event, the monthly check included: only the ones that
+# need a person are sent, the others go to the journal.
+#
+# The token is the UPS handler's (/etc/nut/kg-ups.env). The topic is its own,
+# homelab-disks: rare, and always something to do.
+# Install ON THE SERVER: install -m 0755 host/kg-disk-alert /usr/local/bin/kg-disk-alert
+# Full runbook: docs/stacks/disks.md
+# =============================================================================
+set -u
+
+NTFY_TOKEN="${NTFY_TOKEN:-}"
+CONF="${KG_DISK_ALERT_CONF:-/etc/nut/kg-ups.env}"
+SYS_BLOCK="${SYS_BLOCK:-/sys/block}"
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
+# Not NTFY_URL: that name in the file above is the UPS handler's topic.
+NTFY_DISK_URL="${NTFY_DISK_URL:-http://127.0.0.1:8091/homelab-disks}"
+
+log() { logger -t kg-disk-alert "$*" 2>/dev/null || true; echo "kg-disk-alert: $*"; }
+
+notify() {  # $1=title  $2=body  $3=priority  $4=tags
+  log "$1 — $2"
+  [ -n "$NTFY_TOKEN" ] || { log "no NTFY_TOKEN in $CONF: nothing sent"; exit 1; }
+  # At boot mdadm can be faster than ntfy: a minute of retries.
+  curl -fsS -m 10 --retry 6 --retry-delay 10 --retry-connrefused \
+    -H "Authorization: Bearer ${NTFY_TOKEN}" \
+    -H "Title: $1" -H "Priority: $3" -H "Tags: $4" \
+    -d "$2" "$NTFY_DISK_URL" >/dev/null 2>&1 || { log "ntfy did not take it"; exit 1; }
+}
+
+# smartd first: some versions of its runner also pass arguments of their own.
+if [ -n "${SMARTD_MESSAGE:-}" ]; then
+  if [ "${SMARTD_FAILTYPE:-}" = EmailTest ]; then
+    notify "Disk alert: test" "smartd reaches ntfy. ${SMARTD_MESSAGE}" default white_check_mark
+  else
+    notify "Disk warning: ${SMARTD_DEVICE:-unknown}" \
+           "${SMARTD_MESSAGE} Check with: sudo smartctl -a ${SMARTD_DEVICE:-<disk>}" urgent warning
+  fi
+  exit 0
+fi
+
+[ $# -gt 0 ] || { log "no event and no SMARTD_MESSAGE"; exit 2; }
+event=$1 array=${2:-unknown} part=${3:-}
+case $event in
+  Fail|FailSpare)
+    notify "RAID: a disk failed" "${part:-A disk} left ${array}. The data is on the other disk only: replace it soon." urgent rotating_light ;;
+  DegradedArray)
+    notify "RAID: running on one disk" "${array} is degraded. Check with: cat /proc/mdstat" urgent rotating_light ;;
+  DeviceDisappeared)
+    # mdadm 4.3 looks for /dev/md/md<n> and, when only /dev/md<n> exists, says every
+    # day that the array has gone. The kernel is asked before anyone is woken.
+    state=$(cat "${SYS_BLOCK}/${array##*/}/md/array_state" 2>/dev/null)
+    case $state in
+      clean|active|active-idle|write-pending|readonly|read-auto)
+        log "$event $array: false alarm, the kernel has it (${state})" ;;
+      *)
+        notify "RAID: the array is gone" "${array} is not there any more. Check with: cat /proc/mdstat" urgent rotating_light ;;
+    esac ;;
+  SparesMissing)
+    notify "RAID: ${event}" "${array} ${part}. Check with: cat /proc/mdstat" urgent rotating_light ;;
+  SpareActive)
+    notify "RAID: whole again" "${part:-The disk} is back in ${array}." default white_check_mark ;;
+  RebuildFinished)
+    # The monthly check ends with this event, and with a count when the two
+    # copies differ. RAID 1 cannot say which one is right.
+    count=$(sed -n 's/.*mismatches found: *\([0-9][0-9]*\).*/\1/p' <<<"$part")
+    if [ "${count:-0}" -gt 0 ]; then
+      notify "RAID: the two disks differ" "${array}: ${count} sectors are not the same on both. Check both disks with smartctl, and the last backup." high warning
+    else
+      log "$event $array $part"
+    fi ;;
+  TestMessage)
+    notify "Disk alert: test" "mdadm reaches ntfy for ${array}." default white_check_mark ;;
+  *)
+    log "$event $array $part" ;;
+esac
+exit 0
