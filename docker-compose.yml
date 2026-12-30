@@ -26,6 +26,7 @@ include:
   - stacks/photos/compose.yml
   - stacks/documents/compose.yml
   - stacks/business/compose.yml
+  - stacks/tasks/compose.yml
 
 networks:
   homelab:

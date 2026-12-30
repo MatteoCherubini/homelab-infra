@@ -1,6 +1,6 @@
 # Architecture
 
-A single Ubuntu Server host running twenty services in nine stacks, run as
+A single Ubuntu Server host running twenty-one services in ten stacks, run as
 two Docker Compose projects, plus a UPS subsystem that deliberately runs on the host rather than in
 a container.
 
@@ -24,6 +24,7 @@ include:
   - stacks/photos/compose.yml
   - stacks/documents/compose.yml
   - stacks/business/compose.yml
+  - stacks/tasks/compose.yml
 ```
 
 Disabling a stack is commenting out one line. Stacks are grouped by
@@ -41,6 +42,7 @@ the others.
 | `photos` | immich-server, immich-db, immich-redis | [photos](stacks/photos.md) |
 | `documents` | paperless, paperless-db, paperless-redis | [documents](stacks/documents.md) |
 | `business` | grist | [business](stacks/business.md) |
+| `tasks` | vikunja | [tasks](stacks/tasks.md) |
 
 Because the network is declared at the root and inherited through the merge,
 included files must not redeclare it.
@@ -58,10 +60,12 @@ stable). A broken NVIDIA driver then stops Ollama and nothing else. See
 Every service sits on one Docker bridge network, `homelab`, and addresses the
 others by service name. The subnet comes from `HOMELAB_SUBNET`.
 
-**Grist is the exception:** it believes the identity header on every request,
-so it sits on a network of its own, `business`, that only it joins — any
-container on `homelab` could otherwise send the header. See
-[business](stacks/business.md#who-you-are-a-header-grist-believes).
+**Grist and Vikunja are the exceptions.** Grist believes the identity header on
+every request, so it sits on a network of its own, `business`, that only it
+joins — any container on `homelab` could otherwise send the header. See
+[business](stacks/business.md#who-you-are-a-header-grist-believes). Vikunja
+has nobody to talk to, so it has its own too, `tasks`: a service joins the
+shared network when it needs it, not by default.
 
 Internal calls use container addresses and internal ports, never public
 hostnames: n8n reaches Forgejo at `http://forgejo:3000`, not through the proxy.
@@ -121,8 +125,8 @@ itself:
 - **Cloudflare Tunnel** for the public services, over an outbound connection.
 - **Tailscale** for administration, reaching the server only; the other
   machines are reached through it by SSH (`ProxyJump`), with the laptop's keys.
-  The web services it carries — Immich, Paperless, Grist — go through `tailscale
-  serve`, for the tailnet only.
+  The web services it carries — Immich, Paperless, Grist, Vikunja — go through
+  `tailscale serve`, for the tailnet only.
 - **Never `tailscale funnel`, on any machine of the tailnet.** It would put a
   page on the internet under the tailnet's own domain, and Grist trusts that
   whole domain: see [business](stacks/business.md#what-the-devices-identity-means).
@@ -145,7 +149,7 @@ the LAN at all.
 
 | Path | Holds |
 |------|-------|
-| `${DATA_ROOT}` | Per-service state: databases, configuration, Ollama models, Immich's thumbnails, Paperless's search index, Grist's documents |
+| `${DATA_ROOT}` | Per-service state: databases, configuration, Ollama models, Immich's thumbnails, Paperless's search index, Grist's documents, Vikunja's tasks |
 | `${MEDIA_ROOT}` | Forgejo repositories, on the RAID array |
 | `${MEDIA_ROOT}/backup/dumps` | Consistent database copies, refreshed before every off-site backup |
 | `${MEDIA_ROOT}/archive` | Documents kept ten years — contracts, invoices, filings, and Paperless's export — backed up as a set of their own |

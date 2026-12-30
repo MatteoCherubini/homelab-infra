@@ -66,7 +66,7 @@ a client's data leaves the backups.
 
 | Set | `.env` keys | Holds | History |
 |-----|-------------|-------|---------|
-| `work` | `BACKUP_WORK_REPOSITORY`, `BACKUP_WORK_PASSWORD` | Database copies (Immich's and Grist's too), Forgejo, the genome vaults, the genomes' media without their RAW, Immich's profile pictures, Vaultwarden, NPM and certificates, ntfy, n8n's files, Homepage, Syncthing's configuration, `.env`; the host's own configuration — fstab, RAID, disk alerts, network, SSH, NUT, the Compose unit; the [other machines'](#other-machines) configuration; the [laptop's](#the-laptop) encrypted copy | About three months |
+| `work` | `BACKUP_WORK_REPOSITORY`, `BACKUP_WORK_PASSWORD` | Database copies (Immich's, Grist's and Vikunja's too), Forgejo, the genome vaults, the genomes' media without their RAW, Immich's profile pictures, Vaultwarden, NPM and certificates, ntfy, n8n's files, Vikunja's attachments, Homepage, Syncthing's configuration, `.env`; the host's own configuration — fstab, RAID, disk alerts, network, SSH, NUT, the Compose unit; the [other machines'](#other-machines) configuration; the [laptop's](#the-laptop) encrypted copy | About three months |
 | `archive` | `BACKUP_ARCHIVE_REPOSITORY`, `BACKUP_ARCHIVE_PASSWORD` | `${MEDIA_ROOT}/archive`: signed contracts, invoices, receipts, filings; Paperless's export, every document's original under a readable name with its manifest | Ten years |
 | `personal` | `BACKUP_PERSONAL_REPOSITORY`, `BACKUP_PERSONAL_PASSWORD` | `${PHOTO_PERSONAL_ROOT}`: the photographs chosen to keep, edited and RAW, one folder per project; the few uploads from Immich's phone app | Ten years |
 

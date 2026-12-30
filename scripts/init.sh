@@ -55,6 +55,8 @@ dirs=(
     "$DATA/paperless/postgres" "$DATA/paperless/data"
     # Business: Grist's users and documents, SQLite files on the SSD
     "$DATA/grist"
+    # Tasks: Vikunja's database and its attachments, on the SSD
+    "$DATA/vikunja/db" "$DATA/vikunja/files"
     # Media (RAID)
     "$MEDIA/forgejo/data"
     "$MEDIA/immich" "$GENOME_MEDIA" "$PERSONAL"
@@ -73,8 +75,8 @@ echo "🔑 Fixing permissions..."
 PUID=$(env_get PUID 1000)
 PGID=$(env_get PGID 1000)
 
-# n8n and Grist run as the UID from .env (default 1000)
-chown -R "$PUID:$PGID" "$DATA/n8n/data" "$DATA/grist" 2>/dev/null || true
+# n8n, Grist and Vikunja run as the UID from .env (default 1000)
+chown -R "$PUID:$PGID" "$DATA/n8n/data" "$DATA/grist" "$DATA/vikunja" 2>/dev/null || true
 
 echo "✅ Permissions applied"
 

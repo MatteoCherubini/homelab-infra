@@ -84,5 +84,11 @@
     "github_owner": "dani-garcia",
     "github_repo_name": "vaultwarden",
     "github_repo_url": "https://github.com/dani-garcia/vaultwarden"
+  },
+  "vikunja": {
+    "repo": "go-vikunja/vikunja",
+    "criticality": "medium",
+    "stack": "tasks",
+    "display_name": "Vikunja"
   }
 }
