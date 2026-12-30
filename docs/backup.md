@@ -66,7 +66,7 @@ a client's data leaves the backups.
 
 | Set | `.env` keys | Holds | History |
 |-----|-------------|-------|---------|
-| `work` | `BACKUP_WORK_REPOSITORY`, `BACKUP_WORK_PASSWORD` | Database copies (Immich's and Grist's too), Forgejo, the genome vaults, the genomes' media without their RAW, Immich's profile pictures, Vaultwarden, NPM and certificates, ntfy, n8n's files, Homepage, Syncthing's configuration, `.env`; the host's own configuration — fstab, RAID, network, SSH, NUT, the Compose unit; the [other machines'](#other-machines) configuration | About three months |
+| `work` | `BACKUP_WORK_REPOSITORY`, `BACKUP_WORK_PASSWORD` | Database copies (Immich's and Grist's too), Forgejo, the genome vaults, the genomes' media without their RAW, Immich's profile pictures, Vaultwarden, NPM and certificates, ntfy, n8n's files, Homepage, Syncthing's configuration, `.env`; the host's own configuration — fstab, RAID, disk alerts, network, SSH, NUT, the Compose unit; the [other machines'](#other-machines) configuration; the [laptop's](#the-laptop) encrypted copy | About three months |
 | `archive` | `BACKUP_ARCHIVE_REPOSITORY`, `BACKUP_ARCHIVE_PASSWORD` | `${MEDIA_ROOT}/archive`: signed contracts, invoices, receipts, filings; Paperless's export, every document's original under a readable name with its manifest | Ten years |
 | `personal` | `BACKUP_PERSONAL_REPOSITORY`, `BACKUP_PERSONAL_PASSWORD` | `${PHOTO_PERSONAL_ROOT}`: the photographs chosen to keep, edited and RAW, one folder per project; the few uploads from Immich's phone app | Ten years |
 
@@ -452,6 +452,34 @@ lines that depend on a WAN lease. What it took:
    copied file. The ISO is worth keeping on the hypervisor: in an emergency it
    can run the firewall as a VM until replacement hardware arrives.
 
+## The laptop
+
+The laptop copies its documents to `${MEDIA_ROOT}/laptop`: a restic repository
+of its own, written over SFTP, encrypted before it leaves the laptop. The
+script lives with the laptop, not here; the server only stores the result, and
+the `work` set takes it off-site every night, like any other folder.
+
+- **The server cannot open it.** The password is on the laptop, in Vaultwarden
+  and on the recovery sheet, never in `.env`.
+- **The laptop can delete it.** SFTP has no append-only key: whoever holds the
+  unlocked laptop can wipe the copy on the server. The off-site history cannot
+  be reached from there, and keeps about three months.
+- **Off-site it is a repository inside a repository.** To get it back: restore
+  the folder (*one path*, below), point `RESTIC_REPOSITORY` at it, and use the
+  laptop's password.
+- **Not while the nightly run reads it.** A copy taken across 02:30 may reach
+  the off-site set half written. The next night puts it right.
+
+**Once**, on the server, for the account the laptop logs in as:
+
+```bash
+sudo install -d -o <user> -g <user> -m 700 <MEDIA_ROOT>/laptop
+```
+
+`make backup-restore-test` does not open it: it has no password for it. The
+laptop's own drill reads every byte back from the server and compares it with
+the originals; the way back from off-site is one for the quarterly session.
+
 ## Restore
 
 **The drill:** `make backup-restore-test` brings every set back from off-site
@@ -632,6 +660,8 @@ the draw may contain none: the check then verifies structure only. In the same s
 - copy the [other machines'](#other-machines) configuration again, if a
   change since the last session has not been copied;
 - run `make backup-restore-test`;
+- bring the [laptop's](#the-laptop) copy back from off-site once, and open it
+  with its own password: no drill does that;
 - check restic's and Alpine's releases: they run through `docker run`, not
   Compose, so the release checker does not see them;
 - confirm the recovery sheet still matches `.env`.
@@ -645,5 +675,6 @@ laptop:
 
 - each `BACKUP_<SET>_REPOSITORY` URL and `BACKUP_<SET>_PASSWORD`;
 - the admin key id and secret;
+- the password of the [laptop's](#the-laptop) copy;
 - the provider account and how to log in to it;
 - this file's path in the repository.

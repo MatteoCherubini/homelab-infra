@@ -36,6 +36,7 @@ Not everything runs in a container. Artefacts installed on the host live in
 | Document | Covers |
 |----------|--------|
 | [UPS orchestration](stacks/ups.md) | NUT, systemd, SSH forced command — ordered shutdown on mains failure |
+| [Disk alerts](stacks/disks.md) | mdadm and smartd — a failing disk, told through ntfy |
 
 ## Conventions
 

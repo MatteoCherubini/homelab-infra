@@ -99,6 +99,8 @@ Detail lives in [`docs/`](docs/README.md).
 
 - [UPS orchestration](docs/stacks/ups.md) — NUT, systemd and an SSH forced
   command; runs on the host, not in Compose
+- [Disk alerts](docs/stacks/disks.md) — the RAID and the disks' health, told
+  through ntfy
 
 ---
 

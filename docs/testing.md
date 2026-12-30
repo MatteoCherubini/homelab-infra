@@ -21,6 +21,7 @@ rather than after.
 | A stack the root file does not include has its own `name:`, joins the network as `external`, and is asked by the Makefile, the health check and the update checker | The AI stack runs apart so a GPU failure stops only it; a tool that forgets that project reports Ollama as missing, or drops it from the update manifest without a word |
 | Workflows and host scripts reach other machines by role, never by name or private address | A host name or an address written in is silently wrong on the next machine this is cloned to |
 | Every event the UPS runbook configures has a case in `host/kg-ups-handler`, and its `upsmon.conf` sets `POWERDOWNFLAG` | NUT is configured by hand from the runbook; an event renamed on one side only ends in "unknown event" during the outage itself, and a missing flag means no killpower, silently |
+| The topics table in [core](stacks/core.md#ntfy) names the topics the repository publishes to | A subscription to a topic nobody writes to gives no error, only silence |
 | No private key or JWT in tracked files; `.env` not tracked | The check that matters before publishing |
 | No name of this installation in tracked files: the machines, domains and addresses listed in `.private-names`, which git ignores | Roles and placeholders only, because the repository is meant to be published. Without the file the check is a skip, not a pass |
 | Unit tests | See below |
@@ -32,7 +33,7 @@ suite reports one skip rather than a clean sweep.
 
 ### The unit tests
 
-77 tests, standard library only — nothing to install — with HTTP calls replaced
+109 tests, standard library only — nothing to install — with HTTP calls replaced
 by canned responses.
 
 They began for one reason: `scripts/check_updates.py` **fails silently**. If
@@ -61,6 +62,13 @@ through the check that the hypervisor went down, and that check runs under
 `/bin/sh` against a fake `ssh` that stays down, never goes down, answers with
 an error, or comes back after two calls.
 
+`tests/test_disk_alert.py` runs `host/kg-disk-alert` for real against a fake
+`curl` and a `/sys/block` of its own: a failed disk is urgent and named, the
+false alarm mdadm raises every night stays silent, an array that is gone does
+not, and a message that cannot be sent is an error. The disks section of the
+health check runs the same way: green on a healthy server, red on an array
+with a disk missing and on an alert that is not wired.
+
 ### Has the suite ever failed?
 
 A suite that has only ever been green is unproven. This one was verified by
@@ -76,7 +84,12 @@ around it), each one caught. The standby check on 2026-11-09: eleven faults
 (the check bypassed, its branches swapped, no `BatchMode`, a long timeout,
 always "down", any failed command taken as asleep, one probe only, two
 minutes of waiting, the AI node asked instead, `blocked` answering `ok`, a
-`skip:` sent through the check), each one caught.
+`skip:` sent through the check), each one caught. The disk alerts and the topics table on
+2026-12-30: nineteen faults (a failed disk not sent, the nightly false alarm
+back, a real disappearance taken for one, the UPS's topic used, a message that
+did not leave answering `ok`, an array with a disk missing shown green, a
+`PROGRAM` line in a comment taken as wired, a topic nobody writes to), each one
+caught.
 
 ---
 
@@ -113,6 +126,11 @@ where two of them went unread for three weeks. See [core](stacks/core.md).
 Where NUT is installed it also reads every UPS the server knows, and fails
 unless the status is on line: a UPS the server cannot read protects nothing,
 and says so nowhere else. See [ups](stacks/ups.md).
+
+Where there is a RAID array it reads its state from the kernel, and fails when
+a disk is missing: every service answers as before on an array with one disk.
+It also fails when the alert that should report it is not wired, for the array
+and for `smartd`. See [disks](stacks/disks.md).
 
 Where the NVIDIA driver is installed it asks `nvidia-smi` for the GPU and
 systemd for `nvidia-persistenced`, and fails if either does not answer. An

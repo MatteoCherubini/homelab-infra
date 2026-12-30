@@ -161,6 +161,6 @@ git merge --ff-only origin/main
 ```
 
 Host-level artefacts are installed from `host/` and are not managed by
-Compose: the UPS handler on the server ([the UPS runbook](stacks/ups.md)),
-and the rule that keeps USB from waking the hypervisor
-([updating](updating.md#6-the-other-machines)).
+Compose: the UPS handler ([the UPS runbook](stacks/ups.md)) and the disk alert
+([disks](stacks/disks.md)) on the server, and the rule that keeps USB from
+waking the hypervisor ([updating](updating.md#6-the-other-machines)).
