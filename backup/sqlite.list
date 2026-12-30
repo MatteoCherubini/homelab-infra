@@ -13,3 +13,4 @@ npm          ${DATA_ROOT}/nginx/data/database.sqlite
 ntfy-auth    ${DATA_ROOT}/ntfy/data/auth.db
 grist-home   ${DATA_ROOT}/grist/home.sqlite3
 grist-doc    ${DATA_ROOT}/grist/docs/*.grist
+vikunja      ${DATA_ROOT}/vikunja/db/vikunja.db

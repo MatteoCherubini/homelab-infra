@@ -1,0 +1,64 @@
+# ── TASKS: Vikunja, what there is to do and by when ──
+# docs/stacks/tasks.md
+#
+# One container and one SQLite file: a single person's list needs neither
+# Postgres nor Redis.
+#
+# On a network of its own that no other container joins: nothing here has to
+# talk to it, so nothing that breaks here reaches the rest, and the other way
+# round. The port is published on 127.0.0.1, and `tailscale serve` is the only
+# way in.
+
+services:
+  vikunja:
+    image: ${VIKUNJA_IMAGE}:${VIKUNJA_VERSION}
+    restart: unless-stopped
+    # The files on the host belong to the same user as everything else. The
+    # folders must exist, owned by it: `make init`.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    # The image is one program and nothing else, not even a shell. It writes to
+    # its two folders and to /tmp, so the rest can be read-only.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # The tailnet address, port included: links, and the origin a browser may
+      # call the API from.
+      VIKUNJA_SERVICE_PUBLICURL: ${VIKUNJA_URL}
+      # Signs the sessions. Without it a new one is made at every start, and
+      # every restart signs everyone out, the phone included.
+      VIKUNJA_SERVICE_SECRET: ${VIKUNJA_SECRET}
+      # Accounts are made from the command line, never from the page.
+      VIKUNJA_SERVICE_ENABLEREGISTRATION: "false"
+      # Doors that nothing uses yet stay shut: each has had its own security
+      # fixes. docs/stacks/tasks.md says when to open one.
+      VIKUNJA_SERVICE_ENABLELINKSHARING: "false"
+      VIKUNJA_SERVICE_ENABLECALDAV: "false"
+      VIKUNJA_WEBHOOKS_ENABLED: "false"
+      # Dates and reminders. A tz name: Vikunja does not read TZ for these.
+      VIKUNJA_SERVICE_TIMEZONE: ${TZ}
+      # Read when an account is created, never again: 1 is Monday.
+      VIKUNJA_DEFAULTSETTINGS_WEEK_START: "1"
+    ports:
+      - "127.0.0.1:${VIKUNJA_PORT:-3456}:3456"
+    volumes:
+      # On the SSD. The database is copied online before every backup
+      # (backup/sqlite.list); the attachments go as they are.
+      - ${DATA_ROOT}/vikunja/db:/db
+      - ${DATA_ROOT}/vikunja/files:/app/vikunja/files
+    # A ceiling, not a reservation.
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    networks:
+      - tasks
+
+networks:
+  # Vikunja's alone. n8n joins it on purpose, for the API, when a flow needs it.
+  tasks:
+    driver: bridge

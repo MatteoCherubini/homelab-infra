@@ -3,10 +3,10 @@
 A self-hosted infrastructure stack running on Ubuntu Server, managed entirely
 through Docker Compose and versioned as code.
 
-Twenty services across nine stacks — reverse proxying, Git hosting, workflow
+Twenty-one services across ten stacks — reverse proxying, Git hosting, workflow
 automation with a queue-mode worker, a local LLM runtime on GPU, a password
-manager, file sync, push notifications, a photo library, a document archive
-and tables for the numbers — plus a UPS subsystem that runs on
+manager, file sync, push notifications, a photo library, a document archive,
+tables for the numbers and a list of what there is to do — plus a UPS subsystem that runs on
 the host rather than in a container, because ordered shutdown means halting
 the host itself, and an encrypted off-site backup every night.
 
@@ -42,6 +42,7 @@ does not.
 | PostgreSQL 18       | `documents`  | Paperless persistence                       |
 | Valkey 9            | `documents`  | Paperless task queue                        |
 | Grist               | `business`   | Tables for the numbers, tailnet only        |
+| Vikunja             | `tasks`      | What there is to do, tailnet only           |
 
 ---
 
@@ -93,7 +94,9 @@ Detail lives in [`docs/`](docs/README.md).
 [security](docs/stacks/security.md) ·
 [tools](docs/stacks/tools.md) ·
 [photos](docs/stacks/photos.md) ·
-[documents](docs/stacks/documents.md)
+[documents](docs/stacks/documents.md) ·
+[business](docs/stacks/business.md) ·
+[tasks](docs/stacks/tasks.md)
 
 **Host-level**
 

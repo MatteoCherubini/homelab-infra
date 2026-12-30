@@ -22,6 +22,9 @@ ${DATA_ROOT}/n8n/data
 ${DATA_ROOT}/homepage/config
 ${DATA_ROOT}/syncthing
 
+# What is attached to a task. Vikunja's database is among the dumps above.
+${DATA_ROOT}/vikunja/files
+
 # Photos: Immich's profile pictures. Its database is among the dumps above;
 # the phone uploads go to the "personal" set, never here.
 ?${MEDIA_ROOT}/immich/profile
