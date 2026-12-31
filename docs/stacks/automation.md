@@ -88,6 +88,11 @@ reasons: `forgejo` is on the `N8N_SSRF_ALLOWED_HOSTNAMES` allowlist and the
 public hostname is not, and the call never leaves the machine, so it keeps
 working while the Cloudflare tunnel is down.
 
+The database and the queue sit on a network of their own, `automation`, with
+n8n and its worker: the queue has no password, and Forgejo or ntfy, which the
+internet reaches, could otherwise write in it. The network is `internal`, so
+neither of the two can go out.
+
 `FORGEJO_WEB_BASE` exists for the opposite case and must never hold the same
 value. It is the address a **person** reaches. Notifications build their tap
 target from it; a link built from the container address opens nothing on a
@@ -250,6 +255,11 @@ refer to the same path and no translation is needed.
   (300s → 60s), `N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES` (2 GiB →
   256 MiB) and `N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES` (5000 → 1000). Pinning
   them makes the 3.0 upgrade a version change and nothing else.
+- The three `N8N_SSRF_*` settings sit in the anchor both services share. Until
+  0.14.0 only `n8n` had them, so a flow tried by hand in the editor was
+  protected and the same flow on the worker, where it really runs, was not. A
+  host a flow calls must be in `N8N_SSRF_ALLOWED_HOSTNAMES`: on 2026-12-31 the
+  active flows called four, `forgejo`, `ntfy`, `syncthing` and `ollama`, all in.
 - `N8N_SSRF_BLOCKED_IP_RANGES` keeps the `default` keyword rather than listing
   ranges literally. `default` is n8n's built-in set and it grows; a literal
   list would freeze and quietly stop tracking it. n8n 3.0 adds the CGNAT space
@@ -261,6 +271,10 @@ refer to the same path and no translation is needed.
   mounted data directory stay owned by the host user.
 
 ### Upgrading
+
+The 2.x line gets security and critical fixes until
+[at least 2027-12-01](https://blog.n8n.io/n8n-v3-is-here/), so 3.x can wait for
+a session of its own. It is a one-way step: the way back is the dump.
 
 n8n runs database migrations on startup of the **main** instance. Start `n8n`
 alone, wait for `/healthz` to answer, then start the worker — a worker that

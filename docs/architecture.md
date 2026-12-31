@@ -1,6 +1,6 @@
 # Architecture
 
-A single Ubuntu Server host running twenty-one services in ten stacks, run as
+A single Ubuntu Server host running twenty services in ten stacks, run as
 two Docker Compose projects, plus a UPS subsystem that deliberately runs on the host rather than in
 a container.
 
@@ -9,7 +9,7 @@ a container.
 ## Stacks
 
 `docker-compose.yml` at the root does four things: it fixes the project name,
-it includes the stacks, it declares the shared network, and it names the one
+it includes the stacks, it declares the shared networks, and it names the one
 shared volume. Each stack is a directory under `stacks/` containing a single
 `compose.yml`.
 
@@ -33,7 +33,7 @@ the others.
 
 | Stack | Services | Doc |
 |-------|----------|-----|
-| `core` | nginx, homepage, cloudflared, ntfy | [core](stacks/core.md) |
+| `core` | nginx, cloudflared, ntfy | [core](stacks/core.md) |
 | `ai` (own project) | ollama | [ai](stacks/ai.md) |
 | `automation` | n8n, n8n-worker, n8n-db, n8n-redis, syncthing | [automation](stacks/automation.md) |
 | `git` | forgejo | [git](stacks/git.md) |
@@ -44,8 +44,9 @@ the others.
 | `business` | grist | [business](stacks/business.md) |
 | `tasks` | vikunja | [tasks](stacks/tasks.md) |
 
-Because the network is declared at the root and inherited through the merge,
-included files must not redeclare it.
+The two networks that more than one stack names, `homelab` and `security`, are
+declared at the root and inherited through the merge, so included files must
+not redeclare them. A network that belongs to one stack is declared there.
 
 **The `ai` stack is the exception:** it holds the GPU, so it runs as a project
 of its own, `homelab-ai`, under its own systemd unit, and joins the network as
@@ -57,15 +58,28 @@ stable). A broken NVIDIA driver then stops Ollama and nothing else. See
 
 ## Networking
 
-Every service sits on one Docker bridge network, `homelab`, and addresses the
-others by service name. The subnet comes from `HOMELAB_SUBNET`.
+Services address each other by service name, over Docker bridge networks. **A
+service joins the shared one, `homelab`, when it needs it, not by default:** a
+container broken into reaches every service and every database on its networks,
+so whoever has nobody to talk to sits apart.
 
-**Grist and Vikunja are the exceptions.** Grist believes the identity header on
-every request, so it sits on a network of its own, `business`, that only it
-joins — any container on `homelab` could otherwise send the header. See
-[business](stacks/business.md#who-you-are-a-header-grist-believes). Vikunja
-has nobody to talk to, so it has its own too, `tasks`: a service joins the
-shared network when it needs it, not by default.
+| Network | Who joins it | Why |
+|---------|--------------|-----|
+| `homelab` | nginx, cloudflared, ntfy, forgejo, n8n with its worker, syncthing, ollama, excalidraw | They call each other. The subnet comes from `HOMELAB_SUBNET` |
+| `automation` | n8n, its worker, its database, its queue | The queue has no password, and whoever writes in it hands n8n its work. `internal`: the database and the queue cannot go out |
+| `security` | Vaultwarden, nginx | Nginx is its only way in |
+| `documents` | Paperless, its database, its queue | Nothing else calls Paperless |
+| `photos` | Immich, its database, its queue | Nothing else calls Immich |
+| `business` | Grist | It believes the identity header on every request, and any container beside it could send one: see [business](stacks/business.md#who-you-are-a-header-grist-believes) |
+| `tasks` | Vikunja | Nothing calls it |
+
+A flow that needs one of them adds n8n to that network, in the compose file,
+where it can be read.
+
+**What this does not stop.** A bridge network still goes out, unless it is
+`internal`: a container on any of the others reaches the internet, the LAN and
+the ports this server publishes on it. The networks keep one service's fall
+away from the others' databases; they are not a wall around the host.
 
 Internal calls use container addresses and internal ports, never public
 hostnames: n8n reaches Forgejo at `http://forgejo:3000`, not through the proxy.
@@ -143,7 +157,8 @@ firewall's DNS resolves the same hostnames to the server.
 Only the services that need to be reachable from outside are published. Admin
 surfaces and unauthenticated APIs are bound to loopback — Syncthing's GUI and
 API on `127.0.0.1:8384`, Ollama on `127.0.0.1:11434` — and are not exposed on
-the LAN at all.
+the LAN at all. Vaultwarden's own port is on loopback too, `127.0.0.1:8096`:
+its only door is Nginx, over https.
 
 ## Storage
 

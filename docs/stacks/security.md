@@ -9,6 +9,17 @@ server.
 
 ---
 
+## Who can reach it
+
+Nginx, and nobody else. The two share a Docker network, `security`, that no
+other container joins, and the port is published on `127.0.0.1` for the health
+check alone. So the vault answers at its https address, from the LAN and through
+the tunnel, and the other containers, n8n included, do not find it by name.
+Until 0.14.0 it also answered on the LAN in clear, on port 8096.
+
+It still goes out: to the mail server for invitations, and to the sites whose
+icons it fetches.
+
 ## Domain, and why it is not editable later
 
 `DOMAIN` comes from `VAULTWARDEN_DOMAIN` in `.env`. It is required for HTTPS
@@ -71,5 +82,15 @@ Comparing `integrity_check` plus the row counts before and after an upgrade is
 what tells you a migration did not lose anything.
 
 Client compatibility is a real upgrade driver here, not just security: release
-1.37.2 was required for clients from version 2026.8.0 onwards. Falling behind
-on this service breaks phones, not just patches.
+1.37.2 was required for clients from version 2026.8.0 onwards, and 1.38.0 for
+those from 2026.12.0. Falling behind on this service breaks phones, not just
+patches.
+
+1.38.0 does not start when `rsa_key.pem` ends with a blank line
+([#8170](https://github.com/dani-garcia/vaultwarden/issues/8170)). A key
+Vaultwarden wrote itself has none; one put there by hand may. This counts them,
+and must print `0`:
+
+```bash
+docker exec vaultwarden grep -c '^[[:space:]]*$' /data/rsa_key.pem
+```

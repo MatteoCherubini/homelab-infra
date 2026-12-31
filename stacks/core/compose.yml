@@ -1,4 +1,4 @@
-# ── CORE: Nginx Proxy Manager, Homepage, Cloudflared, ntfy ──
+# ── CORE: Nginx Proxy Manager, Cloudflared, ntfy ──
 # docs/stacks/core.md
 
 services:
@@ -14,23 +14,8 @@ services:
       - ${DATA_ROOT}/nginx/letsencrypt:/etc/letsencrypt
     networks:
       - homelab
-
-  homepage:
-    image: ${HOMEPAGE_IMAGE}:${HOMEPAGE_VERSION}
-    restart: unless-stopped
-    ports:
-      - "${HOMEPAGE_PORT:-3000}:3000"
-    volumes:
-      - ${DATA_ROOT}/homepage/config:/app/config
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    environment:
-      PUID: "${PUID:-1000}"
-      PGID: "${PGID:-1000}"
-      HOMEPAGE_ALLOWED_HOSTS: "${HOMEPAGE_ALLOWED_HOSTS:-*}"
-    # No GPU reservation: no widget read it, and with one a broken NVIDIA driver
-    # kept the dashboard down too. docs/stacks/core.md
-    networks:
-      - homelab
+      # Vaultwarden's own network: nobody else reaches it.
+      - security
 
   cloudflared:
     image: ${CLOUDFLARED_IMAGE}:${CLOUDFLARED_VERSION}

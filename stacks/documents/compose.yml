@@ -7,6 +7,9 @@
 #
 # Reached only through `tailscale serve` on the host: the port is published on
 # 127.0.0.1, never on the LAN, never on the internet.
+#
+# On a network of its own, that only these three join: nothing else has a
+# reason to talk to Paperless, nor to its database. docs/architecture.md
 
 services:
   paperless:
@@ -62,7 +65,7 @@ services:
         limits:
           memory: 2g
     networks:
-      - homelab
+      - documents
 
   paperless-db:
     # The same PostgreSQL as n8n's: one image to follow.
@@ -86,7 +89,7 @@ services:
         limits:
           memory: 512m
     networks:
-      - homelab
+      - documents
 
   paperless-redis:
     # The same Valkey as Immich's.
@@ -102,4 +105,9 @@ services:
         limits:
           memory: 128m
     networks:
-      - homelab
+      - documents
+
+networks:
+  # Paperless's alone. n8n joins it on purpose, for the API, when a flow needs it.
+  documents:
+    driver: bridge

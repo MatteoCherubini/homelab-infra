@@ -34,6 +34,11 @@ networks:
     ipam:
       config:
         - subnet: ${HOMELAB_SUBNET:-172.20.0.0/16}
+  # Vaultwarden's, and Nginx's, its only way in. Here and not in its own stack
+  # because two stacks name it: with the security stack commented out above,
+  # Nginx still starts. docs/architecture.md
+  security:
+    driver: bridge
 
 volumes:
   n8n_known_hosts:
