@@ -82,5 +82,15 @@ Comparing `integrity_check` plus the row counts before and after an upgrade is
 what tells you a migration did not lose anything.
 
 Client compatibility is a real upgrade driver here, not just security: release
-1.37.2 was required for clients from version 2026.8.0 onwards. Falling behind
-on this service breaks phones, not just patches.
+1.37.2 was required for clients from version 2026.8.0 onwards, and 1.38.0 for
+those from 2026.12.0. Falling behind on this service breaks phones, not just
+patches.
+
+1.38.0 does not start when `rsa_key.pem` ends with a blank line
+([#8170](https://github.com/dani-garcia/vaultwarden/issues/8170)). A key
+Vaultwarden wrote itself has none; one put there by hand may. This counts them,
+and must print `0`:
+
+```bash
+docker exec vaultwarden grep -c '^[[:space:]]*$' /data/rsa_key.pem
+```

@@ -262,6 +262,10 @@ refer to the same path and no translation is needed.
 
 ### Upgrading
 
+The 2.x line gets security and critical fixes until
+[at least 2027-12-01](https://blog.n8n.io/n8n-v3-is-here/), so 3.x can wait for
+a session of its own. It is a one-way step: the way back is the dump.
+
 n8n runs database migrations on startup of the **main** instance. Start `n8n`
 alone, wait for `/healthz` to answer, then start the worker — a worker that
 comes up mid-migration is a race with nothing to gain.
