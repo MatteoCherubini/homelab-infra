@@ -88,6 +88,11 @@ reasons: `forgejo` is on the `N8N_SSRF_ALLOWED_HOSTNAMES` allowlist and the
 public hostname is not, and the call never leaves the machine, so it keeps
 working while the Cloudflare tunnel is down.
 
+The database and the queue sit on a network of their own, `automation`, with
+n8n and its worker: the queue has no password, and Forgejo or ntfy, which the
+internet reaches, could otherwise write in it. The network is `internal`, so
+neither of the two can go out.
+
 `FORGEJO_WEB_BASE` exists for the opposite case and must never hold the same
 value. It is the address a **person** reaches. Notifications build their tap
 target from it; a link built from the container address opens nothing on a

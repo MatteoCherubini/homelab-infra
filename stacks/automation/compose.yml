@@ -59,7 +59,7 @@ services:
       POSTGRES_PASSWORD: ${N8N_DB_PASSWORD}
       PGDATA: /var/lib/postgresql/data
     networks:
-      - homelab
+      - automation
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${N8N_DB_USER}"]
       interval: 10s
@@ -74,7 +74,8 @@ services:
     volumes:
       - ${DATA_ROOT}/n8n/redis:/data
     networks:
-      - homelab
+      # The queue has no password: who reaches it hands n8n its work.
+      - automation
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -142,6 +143,7 @@ services:
       GENERIC_TIMEZONE: ${TZ}
     networks:
       - homelab
+      - automation
 
   n8n-worker:
     image: ${N8N_IMAGE}:${N8N_VERSION}
@@ -185,6 +187,7 @@ services:
       SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}
     networks:
       - homelab
+      - automation
 
   # ── SYNCTHING: file ingress, driven by n8n over its REST API ──────────
   # Reachability, exposure and volume layout: docs/stacks/automation.md
@@ -229,3 +232,10 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+
+networks:
+  # n8n's database and queue, reached by n8n and its worker alone. `internal`:
+  # neither has a reason to go out, and neither can.
+  automation:
+    driver: bridge
+    internal: true

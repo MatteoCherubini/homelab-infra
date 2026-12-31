@@ -65,7 +65,8 @@ so whoever has nobody to talk to sits apart.
 
 | Network | Who joins it | Why |
 |---------|--------------|-----|
-| `homelab` | nginx, cloudflared, ntfy, forgejo, n8n with its worker, database and queue, syncthing, ollama, excalidraw | They call each other. The subnet comes from `HOMELAB_SUBNET` |
+| `homelab` | nginx, cloudflared, ntfy, forgejo, n8n with its worker, syncthing, ollama, excalidraw | They call each other. The subnet comes from `HOMELAB_SUBNET` |
+| `automation` | n8n, its worker, its database, its queue | The queue has no password, and whoever writes in it hands n8n its work. `internal`: the database and the queue cannot go out |
 | `security` | Vaultwarden, nginx | Nginx is its only way in |
 | `documents` | Paperless, its database, its queue | Nothing else calls Paperless |
 | `photos` | Immich, its database, its queue | Nothing else calls Immich |
@@ -75,10 +76,10 @@ so whoever has nobody to talk to sits apart.
 A flow that needs one of them adds n8n to that network, in the compose file,
 where it can be read.
 
-**What this does not stop.** A bridge network still goes out: from any of them
-a container reaches the internet, the LAN and the ports this server publishes
-on it. The networks keep one service's fall away from the others' databases;
-they are not a wall around the host.
+**What this does not stop.** A bridge network still goes out, unless it is
+`internal`: a container on any of the others reaches the internet, the LAN and
+the ports this server publishes on it. The networks keep one service's fall
+away from the others' databases; they are not a wall around the host.
 
 Internal calls use container addresses and internal ports, never public
 hostnames: n8n reaches Forgejo at `http://forgejo:3000`, not through the proxy.
