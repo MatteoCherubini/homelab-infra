@@ -40,6 +40,12 @@ x-kg-env: &kg-env
   # tailnet. The evening reminder taps through to it; unset, the reminder says
   # so instead of carrying a link that opens nothing.
   STUDIO_HOURS_FORM_URL: ${STUDIO_HOURS_FORM_URL:-}
+  # ── SSRF protection ───────────────────────────────────────────────────
+  # Here and not on `n8n` alone, where it was until 0.14.0: the worker is what
+  # sends a flow's requests, and without these it sent them anywhere.
+  N8N_SSRF_PROTECTION_ENABLED: ${N8N_SSRF_PROTECTION_ENABLED}
+  N8N_SSRF_BLOCKED_IP_RANGES: ${N8N_SSRF_BLOCKED_IP_RANGES}
+  N8N_SSRF_ALLOWED_HOSTNAMES: ${N8N_SSRF_ALLOWED_HOSTNAMES}
 
 services:
   n8n-db:
@@ -114,10 +120,6 @@ services:
       # ── Syncthing ─────────────────────────────────────────────────────────
       SYNCTHING_URL: ${SYNCTHING_URL}
       SYNCTHING_API_KEY: ${SYNCTHING_API_KEY}
-      # ── SSRF protection ───────────────────────────────────────────────────
-      N8N_SSRF_PROTECTION_ENABLED: ${N8N_SSRF_PROTECTION_ENABLED}
-      N8N_SSRF_BLOCKED_IP_RANGES: ${N8N_SSRF_BLOCKED_IP_RANGES}
-      N8N_SSRF_ALLOWED_HOSTNAMES: ${N8N_SSRF_ALLOWED_HOSTNAMES}
       # ── Webhook HMAC ──────────────────────────────────────────────────────
       N8N_WEBHOOK_HMAC_SECRET: ${N8N_WEBHOOK_HMAC_SECRET}
       # WEBHOOK_URL is a deprecated alias of this key since n8n 2.35, and

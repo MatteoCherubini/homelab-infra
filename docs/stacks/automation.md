@@ -250,6 +250,11 @@ refer to the same path and no translation is needed.
   (300s → 60s), `N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES` (2 GiB →
   256 MiB) and `N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES` (5000 → 1000). Pinning
   them makes the 3.0 upgrade a version change and nothing else.
+- The three `N8N_SSRF_*` settings sit in the anchor both services share. Until
+  0.14.0 only `n8n` had them, so a flow tried by hand in the editor was
+  protected and the same flow on the worker, where it really runs, was not. A
+  host a flow calls must be in `N8N_SSRF_ALLOWED_HOSTNAMES`: on 2026-12-31 the
+  active flows called four, `forgejo`, `ntfy`, `syncthing` and `ollama`, all in.
 - `N8N_SSRF_BLOCKED_IP_RANGES` keeps the `default` keyword rather than listing
   ranges literally. `default` is n8n's built-in set and it grows; a literal
   list would freeze and quietly stop tracking it. n8n 3.0 adds the CGNAT space
