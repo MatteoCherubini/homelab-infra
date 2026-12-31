@@ -60,6 +60,9 @@ curl -s http://127.0.0.1:3001/api/healthz          # checks database:ping and ca
 git --git-dir=<repo>.git show-ref | wc -l          # refs intact
 ```
 
+When the notes ask for it, as 15.0.15's do, rebuild the issue index: *Site
+administration* → *Dashboard* → *Rebuild issue indexer*.
+
 Forgejo publishes several major lines in parallel. `scripts/check_updates.py`
 deliberately stays on the current major: on 2026-09-21 it reported 15.0.9 while
 16.0.5 existed, which is the intended behaviour. Crossing a major is a decision,

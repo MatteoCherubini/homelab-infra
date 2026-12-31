@@ -115,6 +115,23 @@ On 2026-12-16 the security rule decided across two minors:
   3.6.0 needed one within four days, and 3.6.1 was a day old. The Django
   security fixes 3.6.1 carried covered features not used here.
 
+On 2026-12-31 the checker listed eight updates, and the advisories, not the
+version numbers, said which four did not wait:
+
+- Immich 3.4.3 from 3.4.2, the smallest step of the eight: a critical flaw that
+  runs code through exiftool on an uploaded file.
+- Forgejo 15.0.15 from 15.0.13: both releases in between close holes, one of
+  them exploited in the wild that month, and it is on the internet.
+- n8n 2.50.20 from 2.50.13. Five high advisories of 2026-12-23, fixed in
+  2.50.19. Not that morning's 2.50.23: 2.50.20 had gone five days before the
+  next release, and nothing after it fixed something it broke.
+- Vaultwarden 1.38.0 from 1.37.5, eleven days old: two medium advisories, and
+  the phones' apps from 2026.12.0 onwards require it.
+
+The other four waited for the next session: ntfy 2.41.0, a day old, whose
+advisories take the right to publish, which nobody has without an account;
+Grist 1.7.24, two days old; cloudflared and Paperless-ngx, with no advisory.
+
 The checker keeps proposing the newer versions until they are taken. That is
 expected, not a fault.
 

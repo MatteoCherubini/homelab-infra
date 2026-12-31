@@ -44,7 +44,6 @@ echo "📁 MEDIA_ROOT: $MEDIA"
 dirs=(
     # Core
     "$DATA/nginx/data" "$DATA/nginx/letsencrypt"
-    "$DATA/homepage/config"
     # AI
     "$DATA/ollama/data"
     # Automation

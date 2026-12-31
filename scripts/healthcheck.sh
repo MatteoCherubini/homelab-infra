@@ -38,7 +38,6 @@ env_get() {
 }
 
 NGINX_ADMIN_PORT=$(env_get NGINX_ADMIN_PORT 81)
-HOMEPAGE_PORT=$(env_get HOMEPAGE_PORT 3000)
 FORGEJO_HTTP_PORT=$(env_get FORGEJO_HTTP_PORT 3001)
 N8N_PORT=$(env_get N8N_PORT 5678)
 OLLAMA_PORT=$(env_get OLLAMA_PORT 11434)
@@ -120,7 +119,7 @@ state() {
 }
 
 title "Containers"
-for s in nginx homepage cloudflared ntfy forgejo n8n n8n-worker n8n-db n8n-redis \
+for s in nginx cloudflared ntfy forgejo n8n n8n-worker n8n-db n8n-redis \
          syncthing ollama excalidraw vaultwarden immich-server immich-db immich-redis \
          paperless paperless-db paperless-redis grist vikunja; do
   want "$s" && state "$s"
@@ -128,7 +127,6 @@ done
 
 title "Health endpoints"
 want nginx       && http "nginx (admin)"     "http://127.0.0.1:${NGINX_ADMIN_PORT}/"                  200
-want homepage    && http "homepage"          "http://127.0.0.1:${HOMEPAGE_PORT}/"                   200
 want forgejo     && http "forgejo"           "http://127.0.0.1:${FORGEJO_HTTP_PORT}/api/healthz"    200 '"status": *"pass"'
 want n8n         && http "n8n liveness"      "http://127.0.0.1:${N8N_PORT}/healthz"                 200 '"status":"ok"'
 want n8n         && http "n8n readiness"     "http://127.0.0.1:${N8N_PORT}/healthz/readiness"       200

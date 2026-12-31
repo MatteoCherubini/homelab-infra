@@ -6,7 +6,6 @@ on to be reachable and to report on itself.
 | Service | Role |
 |---------|------|
 | `nginx` | Nginx Proxy Manager: reverse proxy, TLS termination |
-| `homepage` | Dashboard and service discovery |
 | `cloudflared` | Cloudflare Tunnel |
 | `ntfy` | Push notifications |
 
@@ -84,15 +83,18 @@ certificate for the same name, move the proxy host onto it and check what Nginx
 serves, then delete the old one, which revokes it. Deleting is also what stops
 the hourly attempts on a certificate no proxy host uses any more.
 
-## Homepage
+## Homepage, switched off
 
-Reads `/var/run/docker.sock` read-only to discover containers. It holds no
-GPU reservation: one would put the dashboard in the GPU's failure domain, and
-with a broken driver it would go down exactly when it is wanted — see
-[the AI stack](ai.md).
+It ran here until 0.14.0, as the browser's first page, and was switched off on
+2026-12-31: it published port 3000 on the LAN without a login, it mounted the
+Docker socket, and the 1.x line it was on has been left behind: a flaw fixed in
+2.2.0 never got a 1.x release. What it showed, the processor, the memory and
+the disk, had stopped being read.
 
-`HOMEPAGE_ALLOWED_HOSTS` must list the hostnames the dashboard is served on, or
-it refuses the request. It defaults to `*` here.
+Its configuration is still in `${DATA_ROOT}/homepage/config`, and in the `work`
+backup set. To bring it back, take the service from the 0.14.0 compose file,
+on the current major, on a network of its own, published on `127.0.0.1` behind
+`tailscale serve` and without the socket: it draws the page without it.
 
 ## Cloudflared
 

@@ -34,6 +34,9 @@ tailscale serve status                        # → https://<server>.<tailnet>.t
   allowed hosts, CSRF and CORS together. Any other host gets `400`, except
   `localhost`, which the health check uses.
 - **No share links to the outside, no `tailscale funnel`.**
+- The three containers sit on a Docker network of their own, `documents`, that
+  no other joins: n8n and the services on the internet reach neither Paperless
+  nor its database. A flow that needs the API adds n8n to it.
 - Documents come in by hand for now: uploaded in the web UI, from a phone's
   browser too, or copied into `${MEDIA_ROOT}/paperless/consume`. A dedicated
   mailbox comes later, once it is chosen.

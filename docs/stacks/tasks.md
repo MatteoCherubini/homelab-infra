@@ -127,10 +127,13 @@ A ceiling, not a reservation: it was using about 110 MiB with one account.
 
 ## Tested
 
-On 2026-12-30, with 2.9.1, **not yet in Docker nor on the server**: the
-release's own program on a laptop, in a sandbox shaped like the image — root
-read-only, no capabilities, the two folders and `/tmp` — with the environment
-`docker compose config` produces.
+On the server since the evening of 2026-12-30, with 2.9.1: the health check
+passes, and the off-site backup of that night took its database and its
+attachments.
+
+Before that, on a laptop and not in Docker: the release's own program in a
+sandbox shaped like the image — root read-only, no capabilities, the two
+folders and `/tmp` — with the environment `docker compose config` produces.
 
 - **Accounts:** registering from outside answered 404; the account made from
   the command line signed in.

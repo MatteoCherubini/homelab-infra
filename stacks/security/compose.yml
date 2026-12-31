@@ -6,7 +6,9 @@ services:
     container_name: vaultwarden
     restart: unless-stopped
     ports:
-      - "${VAULTWARDEN_PORT:-8096}:80"
+      # On the host only, for the health check. People come in through Nginx,
+      # over https: on the LAN this port would answer in clear.
+      - "127.0.0.1:${VAULTWARDEN_PORT:-8096}:80"
     volumes:
       - ${DATA_ROOT}/vaultwarden/data:/data
     environment:
@@ -42,4 +44,5 @@ services:
       WEBSOCKET_ENABLED: "true"
       LOG_LEVEL: "warn"
     networks:
-      - homelab
+      # Not the shared one: Nginx is the only other container here.
+      - security

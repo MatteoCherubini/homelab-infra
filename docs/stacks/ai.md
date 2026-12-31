@@ -181,8 +181,8 @@ failing loudly, so the symptom is latency, not an error.
 
 Two things changed after this, so that the same failure stops inference and
 nothing else: Ollama runs as [a project of its own](#a-project-of-its-own),
-and Homepage no longer holds a GPU reservation, so the dashboard stays up
-exactly when it is wanted.
+and Homepage, while it ran, gave up its GPU reservation, so that the dashboard
+stayed up exactly when it was wanted.
 
 **It happened again, and nothing noticed.** On 2026-12-05 `unattended-upgrades`
 moved the libraries to 580.196.07 while the module loaded at boot was still

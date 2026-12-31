@@ -18,7 +18,7 @@ the overview; this is the detail.
 
 | Stack | Services |
 |-------|----------|
-| [core](stacks/core.md) | Nginx Proxy Manager, Homepage, Cloudflared, ntfy |
+| [core](stacks/core.md) | Nginx Proxy Manager, Cloudflared, ntfy |
 | [ai](stacks/ai.md) | Ollama |
 | [automation](stacks/automation.md) | n8n, worker, PostgreSQL, Redis, Syncthing |
 | [git](stacks/git.md) | Forgejo |

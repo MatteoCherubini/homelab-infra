@@ -3,7 +3,7 @@
 A self-hosted infrastructure stack running on Ubuntu Server, managed entirely
 through Docker Compose and versioned as code.
 
-Twenty-one services across ten stacks — reverse proxying, Git hosting, workflow
+Twenty services across ten stacks — reverse proxying, Git hosting, workflow
 automation with a queue-mode worker, a local LLM runtime on GPU, a password
 manager, file sync, push notifications, a photo library, a document archive,
 tables for the numbers and a list of what there is to do — plus a UPS subsystem that runs on
@@ -23,7 +23,6 @@ does not.
 | Service             | Stack        | Role                                        |
 | ------------------- | ------------ | ------------------------------------------- |
 | Nginx Proxy Manager | `core`       | Reverse proxy, TLS termination              |
-| Homepage            | `core`       | Dashboard and service discovery             |
 | Cloudflared         | `core`       | Cloudflare Tunnel for external access       |
 | ntfy                | `core`       | Push notifications, deny-by-default         |
 | Ollama              | `ai`         | Local LLM runtime, NVIDIA GPU reservation   |
@@ -111,7 +110,7 @@ Detail lives in [`docs/`](docs/README.md).
 
 ```text
 .
-├── docker-compose.yml       # includes the stacks, declares the shared network
+├── docker-compose.yml       # includes the stacks, declares the shared networks
 ├── docker-compose.override.yml.example
 ├── .env.example             # single source of truth for versions and config
 ├── Makefile                 # operational entrypoints
