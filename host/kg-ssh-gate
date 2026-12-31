@@ -1,0 +1,31 @@
+#!/bin/bash
+# =============================================================================
+# kg-ssh-gate — writes down every command n8n sends over SSH, then runs it.
+#
+# sshd starts it in place of the command (ForceCommand, host/sshd-n8n-runner.conf)
+# for the account n8n logs in to, and it can neither be skipped nor changed
+# from there: both files belong to root. IT REFUSES NOTHING. The lines it
+# leaves in the journal are the list a gate that refuses will need, and
+# scripts/server_watch.py tells about every one never seen before.
+#
+# What changes at every run — a genome's name, a file, a comment — is written
+# as `…`, only where the command has exactly the shape the flows give it.
+# Anything else is written as it came.
+#
+# Install ON THE SERVER: docs/stacks/host-jobs.md
+#   journalctl -t kg-ssh-gate -o cat | sort | uniq -c      what n8n runs
+# =============================================================================
+set -u
+
+cmd=${SSH_ORIGINAL_COMMAND:-}
+unset SSH_ORIGINAL_COMMAND
+[ -n "$cmd" ] || { logger -t kg-ssh-gate -- "(a shell, without a command)"; exec "${SHELL:-/bin/bash}" -l; }
+
+# On one line; n8n puts `cd / ;` in front of every command.
+line=$(printf '%s' "$cmd" | tr -s '\n\t' ' ' | sed -E \
+  -e 's#^cd / ; ?##' \
+  -e "s#^(ssh [A-Za-z0-9._-]+ 'pi [a-z-]+) [A-Za-z0-9._/@+= -]+'\$#\1 …'#" \
+  -e 's#^(sudo -u [a-z0-9_-]+ -H /usr/local/bin/[a-z-]+) [A-Za-z0-9._-]+$#\1 …#')
+logger -t kg-ssh-gate -- "${line:0:900}" || true
+
+exec "${SHELL:-/bin/bash}" -c "$cmd"
