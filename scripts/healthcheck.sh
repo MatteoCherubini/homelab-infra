@@ -14,6 +14,8 @@
 #   ./scripts/healthcheck.sh certificates # what Nginx serves, and for how long
 #   ./scripts/healthcheck.sh gpu          # the driver Ollama starts on
 #   ./scripts/healthcheck.sh disks        # the RAID, and who hears of a failure
+#   ./scripts/healthcheck.sh clocks       # the jobs the server starts by itself
+#   ./scripts/healthcheck.sh access       # what n8n's account may do, and who hears of a login
 #
 # Every check runs before anything is reported — a comparison is only useful
 # whole — and the exit code is 0 when they all passed, 1 otherwise, so an
@@ -67,6 +69,13 @@ CERT_MIN_VALID_DAYS=$(env_get CERT_MIN_VALID_DAYS 21)
 SYS_BLOCK=${SYS_BLOCK:-/sys/block}
 MDADM_CONF=${MDADM_CONF:-/etc/mdadm/mdadm.conf}
 SMARTD_RUN=${SMARTD_RUN:-/etc/smartmontools/run.d}
+
+# And the same for the clocks and the access sections.
+SYSTEMD_DIR=${SYSTEMD_DIR:-/etc/systemd/system}
+SSHD_DROPINS=${SSHD_DROPINS:-/etc/ssh/sshd_config.d}
+PAM_SSHD=${PAM_SSHD:-/etc/pam.d/sshd}
+HOST_BIN=${HOST_BIN:-/usr/local/bin}
+LOGIN_KNOWN=${LOGIN_KNOWN:-/etc/kg-login-alert.known}
 
 PASS=0
 FAIL=0
@@ -193,9 +202,9 @@ if want n8n; then
   fi
 
   # Each flow kept in workflows/ must be the one n8n runs. An import replaces a
-  # flow only when the ids match — otherwise it adds a second one, and two
-  # nightly backups start together — and it always leaves the flow
-  # unpublished, which for the backup means no backup at all.
+  # flow only when the ids match — otherwise it adds a second one, and both
+  # run — and it always leaves the flow unpublished, which nobody notices
+  # until its message is missed.
   if [ -n "$WF" ]; then
     title "n8n flows from workflows/"
     for f in workflows/*.json; do
@@ -363,6 +372,67 @@ if { want gpu || want ollama; } && command -v nvidia-smi >/dev/null 2>&1; then
   else
     bad "gpu: nvidia-persistenced" "$(systemctl is-active nvidia-persistenced 2>/dev/null): no GPU container can start"
   fi
+fi
+
+# The jobs the server starts by itself — the nightly backup, the release check,
+# the watch — are units installed by hand from host/. A clock that was never
+# installed, or is a release behind, makes no noise: the night is just empty.
+# docs/stacks/host-jobs.md
+if want clocks && command -v systemctl >/dev/null 2>&1; then
+  title "Clocks"
+  for f in host/homelab-*.timer; do
+    u=$(basename "$f" .timer)
+    if [ ! -f "$SYSTEMD_DIR/$u.timer" ] || [ ! -f "$SYSTEMD_DIR/$u.service" ]; then
+      bad "clock: $u" "not installed: docs/stacks/host-jobs.md"
+    elif ! cmp -s "$f" "$SYSTEMD_DIR/$u.timer" || ! cmp -s "host/$u.service" "$SYSTEMD_DIR/$u.service"; then
+      bad "clock: $u" "the installed unit is not the one in host/: install it again"
+    elif ! systemctl is-active --quiet "$u.timer"; then
+      bad "clock: $u" "installed, not running: systemctl enable --now $u.timer"
+    elif systemctl is-failed --quiet "$u.service"; then
+      bad "clock: $u" "its last run failed: journalctl -u $u"
+    else
+      ok "clock: $u" "next $(systemctl show --value -p NextElapseUSecRealtime "$u.timer" 2>/dev/null)"
+    fi
+  done
+fi
+
+# n8n logs in to this server with an account of its own. In the docker group
+# that account is root, and reads every secret: it was, until 0.16.0, for two
+# jobs. Nothing breaks when it goes back in, so this is what would tell. Then
+# the two pieces that say who enters and what n8n runs, wired by hand in files
+# of the host. Only where the account exists. docs/stacks/host-jobs.md
+if want access && id n8n-runner >/dev/null 2>&1; then
+  title "Access"
+  open=
+  for g in $(id -nG n8n-runner); do
+    case $g in docker|sudo|lxd|adm) open+=" in group $g;" ;; esac
+  done
+  for p in .env "$DATA_ROOT" "$MEDIA_ROOT"; do
+    [ -e "$p" ] || continue
+    [[ $(stat -Lc %a "$p") == *0 ]] || open+=" $p is open to everyone;"
+  done
+  if [ -z "$open" ]; then ok "n8n's account" "no Docker, no secrets, no data"
+  else bad "n8n's account" "${open# }"; fi
+
+  if [ ! -x "$HOST_BIN/kg-ssh-gate" ] || [ ! -f "$SSHD_DROPINS/n8n-runner.conf" ]; then
+    bad "n8n's commands" "not written down: docs/stacks/host-jobs.md"
+  elif ! cmp -s host/kg-ssh-gate "$HOST_BIN/kg-ssh-gate" \
+    || ! cmp -s host/sshd-n8n-runner.conf "$SSHD_DROPINS/n8n-runner.conf"; then
+    bad "n8n's commands" "the installed gate is not the one in host/: install it again"
+  else ok "n8n's commands" "written down by kg-ssh-gate"; fi
+
+  # Before pam_env and at the login only, or what a user writes in
+  # ~/.pam_environment reaches a program that runs as root: host/kg-login-alert.
+  line=$(grep -nE '^session[[:space:]].*pam_exec\.so.*kg-login-alert' "$PAM_SSHD" 2>/dev/null | head -1 | cut -d: -f1)
+  env=$(grep -nE '^[^#]*pam_env\.so' "$PAM_SSHD" 2>/dev/null | head -1 | cut -d: -f1)
+  if [ -z "$line" ]; then bad "login alert" "no line in $PAM_SSHD: a login from anywhere tells nobody"
+  elif [ -n "$env" ] && [ "$line" -gt "$env" ]; then bad "login alert" "after pam_env in $PAM_SSHD: move it to the top"
+  elif ! sed -n "${line}p" "$PAM_SSHD" | grep -q 'type=open_session'; then
+    bad "login alert" "without type=open_session in $PAM_SSHD: docs/stacks/host-jobs.md"
+  elif ! cmp -s host/kg-login-alert "$HOST_BIN/kg-login-alert" || [ ! -x "$HOST_BIN/kg-login-alert" ]; then
+    bad "login alert" "the installed script is not the one in host/: install it again"
+  elif [ ! -s "$LOGIN_KNOWN" ]; then bad "login alert" "$LOGIN_KNOWN is empty: n8n's own logins are told too"
+  else ok "login alert" "silent for the $(grep -cvE '^[[:space:]]*(#|$)' "$LOGIN_KNOWN") known, urgent for the rest"; fi
 fi
 
 # The nightly off-site backup reports through ntfy; this is the check that
