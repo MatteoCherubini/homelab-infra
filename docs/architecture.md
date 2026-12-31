@@ -1,6 +1,6 @@
 # Architecture
 
-A single Ubuntu Server host running twenty-one services in ten stacks, run as
+A single Ubuntu Server host running twenty services in ten stacks, run as
 two Docker Compose projects, plus a UPS subsystem that deliberately runs on the host rather than in
 a container.
 
@@ -33,7 +33,7 @@ the others.
 
 | Stack | Services | Doc |
 |-------|----------|-----|
-| `core` | nginx, homepage, cloudflared, ntfy | [core](stacks/core.md) |
+| `core` | nginx, cloudflared, ntfy | [core](stacks/core.md) |
 | `ai` (own project) | ollama | [ai](stacks/ai.md) |
 | `automation` | n8n, n8n-worker, n8n-db, n8n-redis, syncthing | [automation](stacks/automation.md) |
 | `git` | forgejo | [git](stacks/git.md) |

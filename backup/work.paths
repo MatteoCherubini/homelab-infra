@@ -19,8 +19,11 @@ ${DATA_ROOT}/nginx/data
 ${DATA_ROOT}/nginx/letsencrypt
 ${DATA_ROOT}/ntfy/data
 ${DATA_ROOT}/n8n/data
-${DATA_ROOT}/homepage/config
 ${DATA_ROOT}/syncthing
+
+# Homepage, switched off in 0.15.0: only its configuration, for the day it
+# comes back. docs/stacks/core.md
+?${DATA_ROOT}/homepage/config
 
 # What is attached to a task. Vikunja's database is among the dumps above.
 ${DATA_ROOT}/vikunja/files
