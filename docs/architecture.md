@@ -57,15 +57,26 @@ stable). A broken NVIDIA driver then stops Ollama and nothing else. See
 
 ## Networking
 
-Every service sits on one Docker bridge network, `homelab`, and addresses the
-others by service name. The subnet comes from `HOMELAB_SUBNET`.
+Services address each other by service name, over Docker bridge networks. **A
+service joins the shared one, `homelab`, when it needs it, not by default:** a
+container broken into reaches every service and every database on its networks,
+so whoever has nobody to talk to sits apart.
 
-**Grist and Vikunja are the exceptions.** Grist believes the identity header on
-every request, so it sits on a network of its own, `business`, that only it
-joins — any container on `homelab` could otherwise send the header. See
-[business](stacks/business.md#who-you-are-a-header-grist-believes). Vikunja
-has nobody to talk to, so it has its own too, `tasks`: a service joins the
-shared network when it needs it, not by default.
+| Network | Who joins it | Why |
+|---------|--------------|-----|
+| `homelab` | nginx, cloudflared, ntfy, forgejo, n8n with its worker, database and queue, syncthing, ollama, excalidraw | They call each other. The subnet comes from `HOMELAB_SUBNET` |
+| `documents` | Paperless, its database, its queue | Nothing else calls Paperless |
+| `photos` | Immich, its database, its queue | Nothing else calls Immich |
+| `business` | Grist | It believes the identity header on every request, and any container beside it could send one: see [business](stacks/business.md#who-you-are-a-header-grist-believes) |
+| `tasks` | Vikunja | Nothing calls it |
+
+A flow that needs one of them adds n8n to that network, in the compose file,
+where it can be read.
+
+**What this does not stop.** A bridge network still goes out: from any of them
+a container reaches the internet, the LAN and the ports this server publishes
+on it. The networks keep one service's fall away from the others' databases;
+they are not a wall around the host.
 
 Internal calls use container addresses and internal ports, never public
 hostnames: n8n reaches Forgejo at `http://forgejo:3000`, not through the proxy.

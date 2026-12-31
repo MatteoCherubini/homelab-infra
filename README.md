@@ -110,7 +110,7 @@ Detail lives in [`docs/`](docs/README.md).
 
 ```text
 .
-├── docker-compose.yml       # includes the stacks, declares the shared network
+├── docker-compose.yml       # includes the stacks, declares the shared networks
 ├── docker-compose.override.yml.example
 ├── .env.example             # single source of truth for versions and config
 ├── Makefile                 # operational entrypoints

@@ -33,6 +33,8 @@ tailscale serve status                # → https://<server>.<tailnet>.ts.net (t
 - **Never `tailscale funnel`**: that publishes the service on the internet.
 - The serve configuration lives in tailscaled's state, not in this
   repository: on a rebuilt server, run the command again.
+- The three containers sit on a Docker network of their own, `photos`, that no
+  other joins: nothing else on the server reaches Immich or its database.
 
 ## Folders
 

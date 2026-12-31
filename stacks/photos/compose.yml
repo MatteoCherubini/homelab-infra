@@ -7,6 +7,9 @@
 #
 # Reached only through `tailscale serve` on the host: the port is published on
 # 127.0.0.1, never on the LAN, never on the internet.
+#
+# On a network of its own, that only these three join: nothing else has a
+# reason to talk to Immich, nor to its database. docs/architecture.md
 
 services:
   immich-server:
@@ -51,7 +54,7 @@ services:
         limits:
           memory: 3584m
     networks:
-      - homelab
+      - photos
 
   immich-db:
     # Immich's own PostgreSQL with VectorChord, which the server requires.
@@ -77,7 +80,7 @@ services:
         limits:
           memory: 2g
     networks:
-      - homelab
+      - photos
 
   immich-redis:
     image: ${IMMICH_REDIS_IMAGE}:${IMMICH_REDIS_VERSION}
@@ -92,4 +95,9 @@ services:
         limits:
           memory: 256m
     networks:
-      - homelab
+      - photos
+
+networks:
+  # Immich's alone. Another service joins it on purpose, when it needs the API.
+  photos:
+    driver: bridge
