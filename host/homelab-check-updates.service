@@ -1,0 +1,15 @@
+# The release check, into a file n8n's flow reads: scripts/check_updates.py
+# Started by homelab-check-updates.timer. docs/stacks/host-jobs.md
+[Unit]
+Description=Homelab release check
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=homelab
+WorkingDirectory=/opt/homelab-infra
+# /var/lib/homelab-updates, readable by everyone: names and versions, no secret.
+StateDirectory=homelab-updates
+ExecStart=/usr/bin/python3 scripts/check_updates.py --output /var/lib/homelab-updates/report.json
+TimeoutStartSec=14min
