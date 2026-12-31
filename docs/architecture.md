@@ -9,7 +9,7 @@ a container.
 ## Stacks
 
 `docker-compose.yml` at the root does four things: it fixes the project name,
-it includes the stacks, it declares the shared network, and it names the one
+it includes the stacks, it declares the shared networks, and it names the one
 shared volume. Each stack is a directory under `stacks/` containing a single
 `compose.yml`.
 
@@ -44,8 +44,9 @@ the others.
 | `business` | grist | [business](stacks/business.md) |
 | `tasks` | vikunja | [tasks](stacks/tasks.md) |
 
-Because the network is declared at the root and inherited through the merge,
-included files must not redeclare it.
+The two networks that more than one stack names, `homelab` and `security`, are
+declared at the root and inherited through the merge, so included files must
+not redeclare them. A network that belongs to one stack is declared there.
 
 **The `ai` stack is the exception:** it holds the GPU, so it runs as a project
 of its own, `homelab-ai`, under its own systemd unit, and joins the network as
@@ -65,6 +66,7 @@ so whoever has nobody to talk to sits apart.
 | Network | Who joins it | Why |
 |---------|--------------|-----|
 | `homelab` | nginx, cloudflared, ntfy, forgejo, n8n with its worker, database and queue, syncthing, ollama, excalidraw | They call each other. The subnet comes from `HOMELAB_SUBNET` |
+| `security` | Vaultwarden, nginx | Nginx is its only way in |
 | `documents` | Paperless, its database, its queue | Nothing else calls Paperless |
 | `photos` | Immich, its database, its queue | Nothing else calls Immich |
 | `business` | Grist | It believes the identity header on every request, and any container beside it could send one: see [business](stacks/business.md#who-you-are-a-header-grist-believes) |
@@ -154,7 +156,8 @@ firewall's DNS resolves the same hostnames to the server.
 Only the services that need to be reachable from outside are published. Admin
 surfaces and unauthenticated APIs are bound to loopback — Syncthing's GUI and
 API on `127.0.0.1:8384`, Ollama on `127.0.0.1:11434` — and are not exposed on
-the LAN at all.
+the LAN at all. Vaultwarden's own port is on loopback too, `127.0.0.1:8096`:
+its only door is Nginx, over https.
 
 ## Storage
 

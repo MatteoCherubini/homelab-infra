@@ -14,6 +14,8 @@ services:
       - ${DATA_ROOT}/nginx/letsencrypt:/etc/letsencrypt
     networks:
       - homelab
+      # Vaultwarden's own network: nobody else reaches it.
+      - security
 
   cloudflared:
     image: ${CLOUDFLARED_IMAGE}:${CLOUDFLARED_VERSION}
