@@ -1,0 +1,15 @@
+# What is wrong on this server and nothing else would say: scripts/server_watch.py
+# Started by homelab-watch.timer. docs/stacks/host-jobs.md
+[Unit]
+Description=Homelab watch: temperatures, disks, failed units, new commands
+After=homelab-compose.service
+
+[Service]
+Type=oneshot
+User=homelab
+WorkingDirectory=/opt/homelab-infra
+StateDirectory=homelab-watch
+# Read by systemd as root: the account needs no access to the file itself.
+EnvironmentFile=/etc/nut/kg-ups.env
+ExecStart=/usr/bin/python3 scripts/server_watch.py
+TimeoutStartSec=4min

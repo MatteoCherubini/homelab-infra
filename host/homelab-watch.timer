@@ -1,0 +1,9 @@
+# Installed from host/, with homelab-watch.service. docs/stacks/host-jobs.md
+[Unit]
+Description=Homelab watch, every five minutes
+
+[Timer]
+OnCalendar=*:0/5
+
+[Install]
+WantedBy=timers.target
