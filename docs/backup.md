@@ -1,15 +1,15 @@
 # Backup
 
 `scripts/backup.sh` — consistent copies of every database, then
-[restic](https://restic.net/) to an off-site, S3-compatible repository. A
-workflow runs it every night and reports through ntfy.
+[restic](https://restic.net/) to an off-site, S3-compatible repository. The
+server runs it every night and reports through ntfy.
 
 | Piece | Role |
 |-------|------|
 | `scripts/backup.sh` | Dumps, restic, a JSON report; also init, snapshots, restore drill, maintenance, a client's exit |
 | `backup/<set>.paths`, `backup/<set>.exclude` | What each backup set contains |
 | `backup/postgres.list`, `backup/sqlite.list` | Databases copied consistently before every run |
-| `workflows/homelab-backup.json` | The nightly schedule and the notification |
+| `homelab-backup.timer`, `scripts/nightly_backup.py` | The nightly schedule, the second attempt and the notification ([the server's own clock](stacks/host-jobs.md)) |
 | `make healthcheck` | Fails when the last successful run is older than `BACKUP_MAX_AGE_HOURS` |
 | `scripts/host-config-copy.sh` | Run on the laptop: another machine's configuration, copied to the server |
 | `backup/hosts/<profile>.paths` | What is copied from each kind of machine |
@@ -48,7 +48,9 @@ a deleted document leaves the next snapshot.
 
 **No sudo.** Everything root-owned is read inside a throwaway container — even
 the check that a listed path exists — so the same command sees the same files
-as the interactive user and as `n8n-runner`.
+from a terminal and from the server's clock. Docker is what it needs, and
+Docker is root: until 0.16.0 an n8n flow started it, with an account that was
+in the `docker` group for this.
 
 **Data, not code.** What goes off-site is a list of paths and databases under
 `backup/`. Adding a service's data is one line, not a script change.
@@ -218,8 +220,7 @@ key() { read -rp "Access key id: " AWS_ACCESS_KEY_ID; read -rsp "Secret access k
 
 4. **`.env`:** set both `BACKUP_*_REPOSITORY`, the nightly key and both
    `BACKUP_*_PASSWORD` (`openssl rand -hex 32`, one each). `make check-env` →
-   aligned. It holds every secret, and `n8n-runner` must read it: owner and
-   `docker` group only — `chgrp docker .env && chmod 640 .env` →
+   aligned. It holds every secret: owner and `docker` group only — `chgrp docker .env && chmod 640 .env` →
    `-rw-r----- … homelab docker`. A `.env` copied by hand from the template
    is readable by everyone on the host.
 5. **Recovery sheet** (below), written by hand before going on.
@@ -255,34 +256,43 @@ key() { read -rp "Access key id: " AWS_ACCESS_KEY_ID; read -rsp "Secret access k
    its job: fix it before relying on the backup. (A maintenance run with the
    nightly key is *not* a test: with few snapshots there may be nothing to
    delete, and it would pass for the wrong reason.)
-10. **n8n:** import `workflows/homelab-backup.json`, check that the SSH and ntfy
-    credentials resolve, run it once by hand (an ntfy message titled
-    `Homelab - Backup OK`), then activate it.
+10. **The clock:** install the units ([the server's own
+    clock](stacks/host-jobs.md#install)), then
+    `sudo systemctl start homelab-backup` → an ntfy message titled
+    `Homelab - Backup OK`.
 11. `make healthcheck` → `last off-site backup  0 h ago`, and
-    `flow: Homelab Backup  active`: the flow n8n runs is the one in the
-    repository, published, with no duplicate.
+    `clock: homelab-backup  next …`.
 12. `make backup-maintenance` once, with the admin key → `no snapshot to
     remove` for each set, then the checks: the admin path works before the day
     it is needed.
 
 ## Every night
 
-The workflow runs at 02:30: `ssh n8n-runner@<server> 'cd /opt/homelab-infra &&
-make backup'`, the same path the release checker uses. A successful run is
-announced at minimum priority.
+`homelab-backup.timer` starts `scripts/nightly_backup.py` at 02:30, on the
+server itself: with n8n down the backup runs all the same. A successful run is
+announced at minimum priority. A night the server spent powered off is made up
+at the next boot.
 
 A failed or unreadable run is **tried once more, two hours later**. A storage
 provider that answers `503 Service Unavailable` for a quarter of an hour, as
 on 2026-10-16, should cost a delay, not a night. One notification reports the
 outcome: success at the second attempt at normal priority, with the first
-attempt's errors, and two failures as urgent. The wait is the node *Wait 2
-hours, then retry*. To test it without waiting, import a copy with a manual
-trigger, a one-minute wait and a first attempt that fails on purpose.
+attempt's errors, and two failures as urgent. To see it without waiting two
+hours, hold the backup's lock while the first attempt starts, and shorten the
+wait; run by hand it has no token, so it prints the message instead of sending
+it:
 
-A night that never ran at all is caught by `make healthcheck`, which reads the
-stamp the script writes after a fully successful run.
+```bash
+flock backup sleep 20 & BACKUP_RETRY_AFTER=60 python3 scripts/nightly_backup.py
+```
 
-The JSON report on stdout is the contract with the workflow:
+A restart of the server during those two hours loses the second attempt. That
+night, and one that never ran at all, are caught by `make healthcheck`, which
+reads the stamp the script writes after a fully successful run. A run that
+could tell nobody fails its unit, and the
+[watch](stacks/host-jobs.md#what-the-watch-tells) says so.
+
+The JSON report on stdout is the contract with it:
 
 ```json
 {"run_at": "…", "status": "ok|error", "host": "<server>",

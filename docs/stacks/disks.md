@@ -94,6 +94,7 @@ an array with a disk missing, and on an alert that is not wired.
 ## What it does not cover
 
 - The script runs on the server: when the whole server is off, nothing is sent.
-- The token can publish to every topic. A user that may only write to the
-  power and disks topics would be enough.
+- The token belongs to a user that can only write, to the `homelab-*` topics
+  ([core](core.md#ntfy)): whoever reads it can send a false alarm, and nothing
+  else.
 - When the disks differ, RAID 1 cannot say which copy is right.
