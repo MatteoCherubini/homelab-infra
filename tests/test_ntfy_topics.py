@@ -29,7 +29,7 @@ def published():
         topics |= set(re.findall(r"http://ntfy(?::\d+)?/([a-z][a-z-]*)", text))
         if re.search(r'http://ntfy(?::\d+)?/?"', text):
             topics |= set(re.findall(r"\btopic: *'([a-z-]+)'", text))
-    for path in glob.glob(os.path.join(BASE, "host", "*")):
+    for path in glob.glob(os.path.join(BASE, "host", "*")) + glob.glob(os.path.join(BASE, "scripts", "*.py")):
         topics |= set(re.findall(r"http://127\.0\.0\.1:8091/([a-z][a-z-]*)", read(path)))
     # Written by others, and named in the configuration both sides share.
     topics |= set(re.findall(r"^KG_NTFY_TOPIC=(\S+)", read(".env.example"), re.M))
