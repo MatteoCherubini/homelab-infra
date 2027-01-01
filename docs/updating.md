@@ -27,8 +27,8 @@ the newest stable release **on the current major branch**.
 
 It speaks to GitHub, Codeberg, and any Gitea-compatible API through an
 extensible registry, with an RSS fallback when the API path fails. Output is
-JSON on stdout for n8n, warnings on stderr, and the exit code is always 0 so a
-failure never crashes the workflow.
+JSON, on stdout or in a file, and warnings on stderr. A check that failed says
+so inside the report, under `fatal`, and not with its exit code.
 
 Two properties of the selection logic are there because their absence caused
 real bugs:
@@ -66,7 +66,13 @@ because a misspelt `calender` would fall back to semver without a word.
 
 ## 2. Notification
 
-An n8n workflow runs the checker on a schedule and pushes a summary to ntfy.
+The server runs the checker by itself, weekdays at 21:45, into
+`/var/lib/homelab-updates/report.json` ([the server's own
+clock](stacks/host-jobs.md)). An n8n flow reads that file at 22:00 and pushes a
+summary to ntfy. Building the manifest takes Docker, and n8n's account has none.
+
+A report older than twenty hours is an alarm, not an answer: without that, a
+checker that stopped would go on proposing the updates of its last day.
 
 ## 3. Risk assessment
 

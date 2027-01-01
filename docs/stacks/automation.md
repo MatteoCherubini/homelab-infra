@@ -129,6 +129,14 @@ another setup, this repository needs those two aliases and the variables below;
 nothing in a workflow changes. `make test` fails on a workflow that reaches a
 machine by name or holds a private address.
 
+**`n8n-runner` can do little here, on purpose.** It is in no group that means
+root — not `docker`, for one — and does not read `.env`. Its `sudo` runs the
+orchestrator's genome scripts and nothing else. Every command it receives is
+written down by `kg-ssh-gate`, and its key opens no tunnel: see [the server's
+own clock, and who enters](host-jobs.md). A flow that needs Docker is a job for
+the server's clock instead, and n8n reads the result, as the update checker
+does.
+
 **Both keys carry a forced command** on the other side — `n8n-qm-wrap` on the
 hypervisor, `n8n-pi-wrap` on the AI node, both from the knowledge-genome
 orchestrator's `deploy/`. Only their verbs run; anything else answers

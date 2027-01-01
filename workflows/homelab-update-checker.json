@@ -4,7 +4,7 @@
     {
       "parameters": {
         "authentication": "privateKey",
-        "command": "cd /opt/homelab-infra && make check-updates"
+        "command": "cat /var/lib/homelab-updates/report.json"
       },
       "type": "n8n-nodes-base.ssh",
       "typeVersion": 1,
@@ -24,7 +24,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Prende l'output stringa dell'SSH e lo rimappa nel formato nativo degli oggetti n8n\nreturn JSON.parse($input.first().json.stdout).manifest.map(item => ({ json: item }));"
+        "jsCode": "// One item per service, for the Postgres upsert. A report that cannot be read\n// ends this branch without an error: an error would stop the whole run before\n// \"Parse full output\", the node that tells about it.\ntry {\n  return JSON.parse($input.first().json.stdout).manifest.map(item => ({ json: item }));\n} catch (e) {\n  return [];\n}"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -223,7 +223,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = $input.first().json.stdout;\nlet data;\n\ntry {\n  data = JSON.parse(raw);\n} catch (e) {\n  data = {\n    fatal: `Impossibile parsare output SSH: ${e.message}`,\n    manifest: [], updates: [], errors: [],\n    unchanged: [], untracked_warnings: [],\n    run_at: new Date().toISOString(),\n    summary: { has_fatal: true }\n  };\n}\n\n// Normalizza: aggiunge has_fatal se lo script l'ha emesso alla radice\nif (data.fatal && !data.summary?.has_fatal) {\n  data.summary = { ...data.summary, has_fatal: true };\n}\n\nreturn [{ json: data }];"
+        "jsCode": "const raw = $input.first().json.stdout;\nlet data;\n\ntry {\n  data = JSON.parse(raw);\n} catch (e) {\n  data = {\n    fatal: `Impossibile parsare output SSH: ${e.message}`,\n    manifest: [], updates: [], errors: [],\n    unchanged: [], untracked_warnings: [],\n    run_at: new Date().toISOString(),\n    summary: { has_fatal: true }\n  };\n}\n\n// Normalizza: aggiunge has_fatal se lo script l'ha emesso alla radice\nif (data.fatal && !data.summary?.has_fatal) {\n  data.summary = { ...data.summary, has_fatal: true };\n}\n\n// The server writes this file at 21:45 (homelab-check-updates.timer) and the\n// flow only reads it: a report left from another day must not pass for today's.\nconst hours = (Date.now() - Date.parse(data.run_at)) / 3600000;\nif (!data.fatal && !(hours < 20)) {\n  data.fatal = `The report is of ${data.run_at}: on the server, journalctl -u homelab-check-updates`;\n  data.updates = [];\n  data.summary = { ...data.summary, has_fatal: true };\n}\n\nreturn [{ json: data }];"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,

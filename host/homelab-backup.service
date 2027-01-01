@@ -1,0 +1,17 @@
+# Tonight's backup, its second attempt and its message: scripts/nightly_backup.py
+# Started by homelab-backup.timer. docs/stacks/host-jobs.md
+[Unit]
+Description=Homelab nightly backup
+# After a power cut the missed run starts at boot: the databases first.
+After=docker.service homelab-compose.service
+
+[Service]
+Type=oneshot
+User=homelab
+WorkingDirectory=/opt/homelab-infra
+# Read by systemd as root: the account needs no access to the file itself.
+EnvironmentFile=/etc/nut/kg-ups.env
+ExecStart=/usr/bin/python3 scripts/nightly_backup.py
+# Two attempts and the two hours between them. Past this it hangs: the unit
+# fails, and server_watch.py says so.
+TimeoutStartSec=10h

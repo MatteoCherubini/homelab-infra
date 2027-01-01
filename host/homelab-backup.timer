@@ -1,0 +1,12 @@
+# Installed from host/, with homelab-backup.service. docs/stacks/host-jobs.md
+[Unit]
+Description=Homelab nightly backup, at 02:30
+
+[Timer]
+# The zone is written out because the server runs on UTC.
+OnCalendar=*-*-* 02:30:00 Europe/Rome
+# A night spent powered off is made up at the next boot.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
