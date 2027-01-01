@@ -17,6 +17,9 @@ check alone. So the vault answers at its https address, from the LAN and through
 the tunnel, and the other containers, n8n included, do not find it by name.
 Until 0.14.0 it also answered on the LAN in clear, on port 8096.
 
+What they can still do is ask Nginx for it, as anyone on the internet can: they
+find the sign-in page, with its rate limit, and not the service behind it.
+
 It still goes out: to the mail server for invitations, and to the sites whose
 icons it fetches.
 

@@ -193,7 +193,8 @@ On the host, `nvidia-smi` answered `Driver/library version mismatch` and
 or a `needrestart` cycle, would have found no GPU. It came out eleven days
 later only because a reboot was planned for the kernels, and the reboot fixed
 it. Since then `make healthcheck` has a GPU section that fails on either sign
-(`./scripts/healthcheck.sh gpu` runs it alone).
+(`./scripts/healthcheck.sh gpu` runs it alone). On 2027-01-01 it did, three
+hours after the third such upgrade, and a reboot fixed it.
 
 To see Ollama on the GPU after a reboot, ask it something through the API and
 read where the model runs:
