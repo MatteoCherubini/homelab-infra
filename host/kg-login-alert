@@ -1,0 +1,62 @@
+#!/bin/bash -p
+# =============================================================================
+# kg-login-alert — an SSH login from somewhere new makes the phone ring.
+#
+# PAM runs it as root at every login, before the person gets a shell. The line
+# goes FIRST in /etc/pam.d/sshd:
+#   session optional pam_exec.so type=open_session quiet /usr/local/bin/kg-login-alert
+#
+# First, and with type=, because pam_exec hands over the environment PAM has
+# built so far, and further down pam_env adds what the person logging in wrote
+# in their own ~/.pam_environment: an LD_PRELOAD from there would run as root.
+# Without type= it does at the logout, when that environment is there wherever
+# the line stands (tried on 2026-12-31). For the same reason nothing here is
+# configured through the environment, and bash starts with -p.
+# `optional`: whatever happens here, the login goes on.
+#
+# Silent for the logins listed in /etc/kg-login-alert.known, one per line,
+# <user>@<address>, where * stands for anything:
+#   <user>@<the laptop's tailnet address>
+#   n8n-runner@172.20.*
+# Every other one is told, at most once an hour for the same user and address.
+#
+# Install ON THE SERVER: docs/stacks/host-jobs.md. The list first, then the
+# line in PAM: without the list, n8n's login of every minute is news too.
+# =============================================================================
+set -u
+
+[ "${PAM_TYPE:-}" = open_session ] || exit 0
+
+KNOWN=/etc/kg-login-alert.known
+CONF=/etc/nut/kg-ups.env          # NTFY_TOKEN, shared with the UPS handler
+TOLD=/run/kg-login-alert
+who="${PAM_USER:-unknown}@${PAM_RHOST:-unknown}"
+
+if [ -r "$KNOWN" ]; then
+  while read -r pattern _; do
+    case $pattern in ''|'#'*) continue ;; esac
+    # shellcheck disable=SC2254  # a pattern on purpose
+    case $who in $pattern) exit 0 ;; esac
+  done <"$KNOWN"
+fi
+
+stamp="$TOLD/${who//[^A-Za-z0-9._@-]/_}"
+[ -z "$(find "$stamp" -mmin -60 2>/dev/null)" ] || exit 0
+
+NTFY_TOKEN=
+# shellcheck disable=SC1090
+[ -r "$CONF" ] && . "$CONF"
+
+# In the background, with nothing of the session's held open: a slow ntfy must
+# not slow the login down.
+(
+  if curl -fsS -m 10 --retry 3 --retry-delay 5 --retry-connrefused \
+      -H "Authorization: Bearer ${NTFY_TOKEN}" \
+      -H "Title: SSH login from somewhere new" -H "Priority: urgent" -H "Tags: rotating_light" \
+      -d "${who}, $(date '+%F %H:%M %Z'). If it was you, add it to ${KNOWN}. If not: docs/stacks/host-jobs.md" \
+      http://127.0.0.1:8091/homelab-alerts
+  then mkdir -p "$TOLD" && touch "$stamp"
+  else logger -t kg-login-alert "not sent: $who"
+  fi
+) </dev/null >/dev/null 2>&1 &
+exit 0

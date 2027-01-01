@@ -15,12 +15,12 @@
 #   ./scripts/backup.sh maintenance [set]   # forget + prune + check, ADMIN key
 #   ./scripts/backup.sh drop-history <set>  # keep only the latest snapshot, ADMIN key
 #
-# `run` prints exactly one JSON document on stdout, which the n8n workflow
-# parses, and its progress on stderr. It exits 0 only when every step worked.
+# `run` prints exactly one JSON document on stdout, which
+# nightly_backup.py reads, and its progress on stderr. It exits 0 only when every step worked.
 #
 # Nothing here needs sudo. Every read of root-owned data and every write into
 # the backup directories happens inside a throwaway container, so the script
-# runs the same as the interactive user and as n8n-runner.
+# runs with Docker alone, from a terminal or from the server's clock.
 
 set -uo pipefail
 

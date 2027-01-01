@@ -34,7 +34,7 @@ suite reports one skip rather than a clean sweep.
 
 ### The unit tests
 
-109 tests, standard library only — nothing to install — with HTTP calls replaced
+148 tests, standard library only — nothing to install — with HTTP calls replaced
 by canned responses.
 
 They began for one reason: `scripts/check_updates.py` **fails silently**. If
@@ -70,6 +70,16 @@ not, and a message that cannot be sent is an error. The disks section of the
 health check runs the same way: green on a healthy server, red on an array
 with a disk missing and on an alert that is not wired.
 
+`tests/test_host_jobs.py` covers what the server does from its own clock. The
+nightly backup runs against a script that succeeds, fails once, fails twice, or
+dies without a report. The watch tells each problem once, stays quiet on a value
+that sits on its limit, and tries again what did not leave. `kg-ssh-gate` runs
+for real: the command behaves as it would have, and nothing added to a known
+one hides behind the dots. `kg-login-alert` is silent for the listed logins and
+urgent for every other, and takes nothing from the environment. The clocks and
+access sections of the health check are green on a server as the runbook leaves
+it, and red on one thing broken at a time.
+
 ### Has the suite ever failed?
 
 A suite that has only ever been green is unproven. This one was verified by
@@ -90,7 +100,11 @@ minutes of waiting, the AI node asked instead, `blocked` answering `ok`, a
 back, a real disappearance taken for one, the UPS's topic used, a message that
 did not leave answering `ok`, an array with a disk missing shown green, a
 `PROGRAM` line in a comment taken as wired, a topic nobody writes to), each one
-caught.
+caught. The server's own jobs on 2026-12-31: thirty-five faults (a second
+attempt after a minute, a night told to nobody that answers `ok`, yesterday's
+report taken as today's, a command hidden behind the dots, a list that matches
+a longer address, a clock without its time zone, the account back in a group
+that means root), each one caught.
 
 ---
 
@@ -116,8 +130,8 @@ For each flow kept in `workflows/`, it checks that n8n runs that very flow:
 present under the file's id, published, and with no other active flow of the
 same name. An import replaces a flow only when the ids match, and otherwise
 adds a second one; it also always leaves the flow unpublished. Both happened
-to the nightly backup in October 2026, and either would have gone unnoticed
-until a night was missing.
+to the nightly backup in October 2026, when it was a flow, and either would have
+gone unnoticed until a night was missing.
 
 For every proxy host with a certificate, it reads the certificate Nginx
 serves, as a browser would, and fails when fewer than `CERT_MIN_VALID_DAYS`
@@ -132,6 +146,13 @@ Where there is a RAID array it reads its state from the kernel, and fails when
 a disk is missing: every service answers as before on an array with one disk.
 It also fails when the alert that should report it is not wired, for the array
 and for `smartd`. See [disks](stacks/disks.md).
+
+It reads the three clocks the server starts by itself, and fails when one is
+not installed, is not the one in `host/`, is stopped, or failed at its last
+run. Where n8n's account exists, it fails when the account is in a group that
+means root or can read the secrets or the data, when its commands are not
+written down, and when a login tells nobody. See [the server's own
+clock](stacks/host-jobs.md).
 
 Where the NVIDIA driver is installed it asks `nvidia-smi` for the GPU and
 systemd for `nvidia-persistenced`, and fails if either does not answer. An

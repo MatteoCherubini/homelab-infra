@@ -60,5 +60,6 @@ ${REPO_DIR}/.env
 ?/etc/systemd/system/homelab-compose.service
 ?/etc/systemd/system/homelab-ai.service
 ?/etc/nut
+?/etc/kg-login-alert.known
 ?/var/lib/nut/.ssh
 ?/home/n8n-runner/.ssh

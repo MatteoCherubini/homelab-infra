@@ -3,9 +3,11 @@
 check_updates.py — SSoT manifest generator + RSS update checker
 Merges generate_manifest.py and update_checker.py into a single script.
 
-stdout: structured JSON for n8n
+stdout: structured JSON — or, with `--output FILE`, that file, replaced only
+        once the report is whole. homelab-check-updates.timer writes it there
+        and n8n reads it: the account n8n logs in to has no Docker.
 stderr: operational warnings (services missing from the metadata, etc.)
-Exit code: always 0, so n8n never sees a crash
+Exit code: 0 even when the check failed, and the report says so under "fatal"
 
 Output shape:
 {
@@ -29,16 +31,29 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from urllib.parse import urlparse
 
+
+def emit(report):
+    """The report, on stdout or in the file named after --output."""
+    text = json.dumps(report, ensure_ascii=False)
+    if "--output" not in sys.argv:
+        print(text)
+        return
+    path = sys.argv[sys.argv.index("--output") + 1]
+    with open(path + ".part", "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    os.replace(path + ".part", path)
+
+
 try:
     import requests
 except ImportError:
-    print(json.dumps({
+    emit({
         "fatal": "The 'requests' library is not installed. Run: pip install requests",
         "manifest": [], "updates": [], "errors": [],
         "unchanged": [], "untracked_warnings": [],
         "run_at": datetime.now(timezone.utc).isoformat(),
         "summary": {}
-    }))
+    })
     sys.exit(0)
 
 
@@ -695,7 +710,7 @@ def main():
         services      = compose_data.get("services", {})
 
         if not services:
-            print(json.dumps({
+            emit({
                 "manifest": [], "updates": [], "errors": [],
                 "unchanged": [], "untracked_warnings": [],
                 "run_at": run_at,
@@ -703,7 +718,7 @@ def main():
                     "total": 0, "tracked": 0, "updates_found": 0,
                     "errors": 0, "unchanged": 0, "untracked": 0
                 }
-            }))
+            })
             return
 
         # 2. Build the manifest for EVERY service (Postgres upsert)
@@ -732,36 +747,36 @@ def main():
             }
         }
 
-        print(json.dumps(output, ensure_ascii=False))
+        emit(output)
 
     except subprocess.CalledProcessError as e:
         # `docker compose config` itself failed: without it there is no
         # manifest to build, so this is fatal rather than a per-service error.
-        print(json.dumps({
+        emit({
             "fatal":              f"docker compose config failed: {e.stderr.strip()}",
             "manifest":           [], "updates": [], "errors": [],
             "unchanged":          [], "untracked_warnings": [],
             "run_at":             run_at,
             "summary":            {"has_fatal": True}
-        }))
+        })
 
     except json.JSONDecodeError as e:
-        print(json.dumps({
+        emit({
             "fatal":              f"docker compose output is not valid JSON: {e}",
             "manifest":           [], "updates": [], "errors": [],
             "unchanged":          [], "untracked_warnings": [],
             "run_at":             run_at,
             "summary":            {"has_fatal": True}
-        }))
+        })
 
     except Exception as e:
-        print(json.dumps({
+        emit({
             "fatal":              f"Unexpected error: {type(e).__name__}: {e}",
             "manifest":           [], "updates": [], "errors": [],
             "unchanged":          [], "untracked_warnings": [],
             "run_at":             run_at,
             "summary":            {"has_fatal": True}
-        }))
+        })
 
 
 if __name__ == "__main__":

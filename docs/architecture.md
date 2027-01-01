@@ -1,8 +1,9 @@
 # Architecture
 
 A single Ubuntu Server host running twenty services in ten stacks, run as
-two Docker Compose projects, plus a UPS subsystem that deliberately runs on the host rather than in
-a container.
+two Docker Compose projects, plus what deliberately runs on the host rather
+than in a container: the UPS subsystem, the disk alerts, and [the server's own
+clock](stacks/host-jobs.md).
 
 ---
 
@@ -175,6 +176,12 @@ surfaces and unauthenticated APIs are bound to loopback — Syncthing's GUI and
 API on `127.0.0.1:8384`, Ollama on `127.0.0.1:11434` — and are not exposed on
 the LAN at all. Vaultwarden's own port is on loopback too, `127.0.0.1:8096`:
 its only door is Nginx, over https.
+
+**n8n is not an administrator.** It logs in to the server with an account that
+has no Docker and does not read `.env`; what needs either is started by the
+server's own clock, and n8n reads the result. Every command it sends is written
+down, and a login from somewhere new makes the phone ring. See [the server's
+own clock, and who enters](stacks/host-jobs.md).
 
 ## Storage
 

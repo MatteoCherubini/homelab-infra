@@ -103,6 +103,9 @@ Detail lives in [`docs/`](docs/README.md).
   command; runs on the host, not in Compose
 - [Disk alerts](docs/stacks/disks.md) — the RAID and the disks' health, told
   through ntfy
+- [The server's own clock, and who enters](docs/stacks/host-jobs.md) — the
+  nightly backup, the release check and the watch as systemd timers; what n8n's
+  account may do; the alert at a login from somewhere new
 
 ---
 
@@ -119,6 +122,8 @@ Detail lives in [`docs/`](docs/README.md).
 ├── backup/                  # what each off-site backup set contains (data, not code)
 ├── scripts/
 │   ├── backup.sh            # consistent dumps, then restic off-site
+│   ├── nightly_backup.py    # runs it at 02:30, retries, notifies
+│   ├── server_watch.py      # temperatures, disks, failed units, new commands
 │   ├── host-config-copy.sh  # run on the laptop: other machines' configuration
 │   ├── init.sh              # first-run setup
 │   ├── check-env.sh         # .env vs .env.example drift
@@ -152,6 +157,11 @@ risk. A person then reads the actual release notes and applies the change. That
 last step is manual on purpose: the risk assessment reasons from version
 numbers alone, and has called a patch release routine on a day when it closed
 two remote code execution holes.
+
+**The workflow engine is not an administrator.** n8n reaches the server with an
+account that has no Docker and reads no secret. What needs Docker — the nightly
+backup, the release check — is started by the server's own clock. See [the
+server's own clock, and who enters](docs/stacks/host-jobs.md).
 
 **Verification is a first-class artefact.** `make test` runs offline with no
 Docker and no `.env`, so it works on a fresh clone and in CI. `make healthcheck`

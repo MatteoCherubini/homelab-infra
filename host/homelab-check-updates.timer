@@ -1,0 +1,10 @@
+# Installed from host/, with homelab-check-updates.service. docs/stacks/host-jobs.md
+[Unit]
+Description=Homelab release check, before n8n's flow reads it at 22:00
+
+[Timer]
+# The zone is written out because the server runs on UTC.
+OnCalendar=Mon..Fri 21:45 Europe/Rome
+
+[Install]
+WantedBy=timers.target

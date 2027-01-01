@@ -12,9 +12,8 @@ echo "════════════════════════�
 # ── .env ──────────────────────────────────────────────────────
 if [ ! -f .env ]; then
     cp .env.example .env
-    # Every secret lives here: readable by its owner and the docker group —
-    # n8n-runner reads it through that group for the nightly jobs — and by no
-    # one else on the host.
+    # Every secret lives here: readable by its owner and the docker group,
+    # whose members are root anyway, and by no one else on the host.
     chmod 640 .env && chgrp docker .env 2>/dev/null \
         || echo "⚠️  set .env to group docker and mode 640 by hand (docs/backup.md)"
     echo "✅ .env created from .env.example"
@@ -65,6 +64,10 @@ dirs=(
 for d in "${dirs[@]}"; do
     mkdir -p "$d"
 done
+# Closed to the host's other accounts, the one n8n logs in to included. A
+# container mounts a folder below these and does not pass through them.
+chmod 750 "$DATA" "$MEDIA" 2>/dev/null \
+    || echo "⚠️  close $DATA and $MEDIA to other accounts by hand (docs/stacks/host-jobs.md)"
 echo "✅ Directories created"
 
 # ── Permissions ───────────────────────────────────────────────

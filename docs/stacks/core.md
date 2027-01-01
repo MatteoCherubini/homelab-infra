@@ -130,8 +130,8 @@ names precisely so they do not depend on it.
 
 ## ntfy
 
-Push notifications for the update checker, the UPS handler, the disk alerts
-and the n8n workflows.
+Push notifications for the nightly backup, the update checker, the server's
+own alerts, the UPS handler and the n8n workflows.
 
 It is configured **deny-by-default**: `NTFY_AUTH_DEFAULT_ACCESS=deny-all`, with
 an auth database at `/var/lib/ntfy/auth.db`. Anonymous users have no access to
@@ -162,6 +162,7 @@ docker exec ntfy ntfy token add laptop-<who>                     # the token, in
 | `homelab-jobs` | the nightly backup, the update checker | the phone |
 | `homelab-power` | the UPS handler ([ups](ups.md)) | the phone |
 | `homelab-disks` | the RAID and the disks' health ([disks](disks.md)) | the phone |
+| `homelab-alerts` | the watch and the SSH logins ([host jobs](host-jobs.md)) | the phone |
 | `studio` | the hours reminder | the phone |
 
 A subscription to a topic nobody writes to gives no error, only silence. Until
@@ -183,6 +184,25 @@ the password is set to a random value no one keeps:
 ```bash
 sudo docker exec -e NTFY_PASSWORD="$(head -c 32 /dev/urandom | base64)" ntfy ntfy user change-pass laptop-<who>
 ```
+
+**The server's own alerts, and n8n, have a user each,** which can only write.
+The token in `/etc/nut/kg-ups.env` and the one in n8n's credentials were the
+admin's until 0.16.0: whoever read either could also read every message and
+write to every topic.
+
+```bash
+docker exec -e NTFY_PASSWORD="$(head -c 32 /dev/urandom | base64)" ntfy ntfy user add server
+docker exec ntfy ntfy access server 'homelab-*' write-only
+docker exec ntfy ntfy token add --label=server server        # into /etc/nut/kg-ups.env, NTFY_TOKEN
+
+docker exec -e NTFY_PASSWORD="$(head -c 32 /dev/urandom | base64)" ntfy ntfy user add n8n
+docker exec ntfy ntfy access n8n homelab-jobs write-only     # and the same for knowledge-genome and studio
+docker exec ntfy ntfy token add --label=n8n n8n              # into the credential n8n's flows send with
+```
+
+Then one message from each — `sudo kg-disk-alert TestMessage /dev/md<n>`, and
+any flow that notifies — and only then the admin's old tokens go
+(`ntfy token list`, `ntfy token remove`).
 
 **Rotating a laptop's token** — for instance after it was printed somewhere,
 as happened on 2026-10-31 with `chezmoi apply -v`:
