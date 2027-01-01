@@ -62,3 +62,6 @@ networks:
   # Vikunja's alone. n8n joins it on purpose, for the API, when a flow needs it.
   tasks:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.6.0/24

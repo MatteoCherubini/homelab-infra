@@ -239,3 +239,6 @@ networks:
   automation:
     driver: bridge
     internal: true
+    ipam:
+      config:
+        - subnet: 172.16.1.0/24

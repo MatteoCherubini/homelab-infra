@@ -111,3 +111,6 @@ networks:
   # Paperless's alone. n8n joins it on purpose, for the API, when a flow needs it.
   documents:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.4.0/24

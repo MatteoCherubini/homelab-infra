@@ -101,3 +101,6 @@ networks:
   # Immich's alone. Another service joins it on purpose, when it needs the API.
   photos:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.3.0/24

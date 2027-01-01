@@ -73,3 +73,6 @@ networks:
   # Grist's alone. n8n joins it on purpose, for the API, when a flow needs it.
   business:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.5.0/24

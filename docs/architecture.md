@@ -76,6 +76,22 @@ so whoever has nobody to talk to sits apart.
 A flow that needs one of them adds n8n to that network, in the compose file,
 where it can be read.
 
+**Every network has a fixed address.** The unit takes the networks down when
+the server stops, and Compose creates them again, in parallel, when it starts.
+A network without a `subnet` takes the first free one in
+[Docker's own pools](https://docs.docker.com/engine/network/#subnet-allocation),
+172.17 to 172.31 and 192.168, and `homelab` declares an address in there. On
+2027-01-01, at a reboot, the network of the tasks stack came first and took it:
+Docker answered `Pool overlaps with other one on this address space`, and not
+one service started. Three networks had that one chance in three; four more
+would have made it seven in ten.
+
+So each network declares its own `/24` in 172.16.0.0/16, private and outside
+those pools, and `make test` fails on one that does not. A new network takes
+the next free number. `homelab` keeps its address, which the tailnet's route
+and Forgejo's webhooks know: with every other network fixed, nothing of ours
+is handed it. On a LAN or a VPN that already uses 172.16, change them together.
+
 **What this does not stop.** A bridge network still goes out, unless it is
 `internal`: a container on any of the others reaches the internet, the LAN and
 the ports this server publishes on it. The networks keep one service's fall
