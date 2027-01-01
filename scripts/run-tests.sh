@@ -166,6 +166,65 @@ else
   skip "PyYAML not installed: separate projects not checked (pip install pyyaml)"
 fi
 
+# ── 5c. Every network has a fixed address, and no two overlap ───────────
+# The stack takes its networks down at every stop and creates them together at
+# the next start. One without a `subnet` takes the first free address in
+# Docker's own pools, and can take the one another network declares: that one
+# then fails, and nothing starts. It happened at a reboot on 2027-01-01.
+# docs/architecture.md, «Networking»
+title "Compose: every network has an address of its own"
+if python3 -c "import yaml" 2>/dev/null; then
+  if out=$(python3 - <<'PY' 2>&1
+import glob, ipaddress, itertools, re, sys, yaml
+# What Docker hands out when a network asks for nothing:
+# https://docs.docker.com/engine/network/#subnet-allocation
+POOLS = [ipaddress.ip_network(n) for n in (
+    '172.17.0.0/16', '172.18.0.0/16', '172.19.0.0/16', '172.20.0.0/14',
+    '172.24.0.0/14', '172.28.0.0/14', '192.168.0.0/16')]
+# The shared network was in the pools before this rule, and its address is
+# written elsewhere too. It is safe there as long as no other network of ours
+# is given an address by Docker.
+IN_THE_POOLS = {'homelab'}
+found, bad = {}, 0
+for f in ['docker-compose.yml'] + sorted(glob.glob('stacks/*/compose.yml')):
+    doc = yaml.safe_load(open(f, encoding='utf-8')) or {}
+    for name, conf in (doc.get('networks') or {}).items():
+        conf = conf or {}
+        if conf.get('external'):
+            continue
+        config = (conf.get('ipam') or {}).get('config') or []
+        subnets = [c['subnet'] for c in config if c.get('subnet')]
+        if not subnets:
+            print(f"{f}: network {name} has no subnet: Docker would pick one at every start"); bad += 1
+            continue
+        for raw in subnets:
+            value = re.sub(r'\$\{\w+:?-([^}]*)\}', r'\1', raw)
+            try:
+                net = ipaddress.ip_network(value)
+            except ValueError as e:
+                print(f"{f}: network {name}: {e}"); bad += 1
+                continue
+            if name not in IN_THE_POOLS and any(net.overlaps(p) for p in POOLS):
+                print(f"{f}: network {name} ({net}) is in Docker's own pools: another network could take it"); bad += 1
+            found[name] = net
+for (a, x), (b, y) in itertools.combinations(sorted(found.items()), 2):
+    if x.overlaps(y):
+        print(f"{a} ({x}) and {b} ({y}) overlap: one of the two would not be created"); bad += 1
+if not found and not bad:
+    print("no network found: has the format of the compose files changed?"); bad += 1
+if not bad:
+    print(len(found))
+sys.exit(1 if bad else 0)
+PY
+); then
+    ok "$out networks, each with a fixed address, none overlapping"
+  else
+    bad "a network could stop the stack from starting"; printf '%s\n' "$out" | sed 's/^/      /'
+  fi
+else
+  skip "PyYAML not installed: network addresses not checked (pip install pyyaml)"
+fi
+
 # ── 6. Documentation links ───────────────────────────────────────────────
 # Relative links between documents are the first thing to rot when a file is
 # renamed or moved, and nothing else notices until a reader follows one.
