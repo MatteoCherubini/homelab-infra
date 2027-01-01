@@ -98,6 +98,26 @@ pollers. An n8n workflow that queries Syncthing every minute failed once during
 a 34-second Syncthing restart and succeeded on the next tick. Expected, and
 self-healing — but worth recognising rather than investigating.
 
+## The server is up and every container is down
+
+`systemctl status homelab-compose` says why. With `Pool overlaps with other one
+on this address space`, another network took the address `homelab` declares
+([why](architecture.md#networking)). Nothing is lost: no data lives in a
+network. Find which one holds it, remove it, and let the shared network be
+created alone, before the others:
+
+```bash
+docker network ls -q | xargs docker network inspect --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}'
+docker network rm <the-one-that-holds-it>
+docker compose up -d --no-deps ntfy
+```
+
+```bash
+sudo systemctl start homelab-compose homelab-ai
+```
+
+Waiting does not help, and no notification arrives: ntfy is down with the rest.
+
 ## When the server does not come back
 
 The server powers itself back on when mains power returns: the BIOS is set
