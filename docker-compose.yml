@@ -28,6 +28,9 @@ include:
   - stacks/business/compose.yml
   - stacks/tasks/compose.yml
 
+# Every network has a fixed address, in 172.16.0.0/16: Docker never gives one
+# from there on its own, so none can take another's at a start.
+# docs/architecture.md
 networks:
   homelab:
     driver: bridge
@@ -39,6 +42,9 @@ networks:
   # Nginx still starts. docs/architecture.md
   security:
     driver: bridge
+    ipam:
+      config:
+        - subnet: 172.16.2.0/24
 
 volumes:
   n8n_known_hosts:
